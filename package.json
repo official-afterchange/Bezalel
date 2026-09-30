@@ -1,0 +1,28 @@
+{
+  "name": "bezalel",
+  "version": "1.0.0",
+  "description": "Minecraft skin editor. 2D/3D. Nothing more, nothing less.",
+  "keywords": [
+    "minecraft",
+    "skin-editor",
+    "3d",
+    "webgl",
+    "canvas",
+    "skin"
+  ],
+  "homepage": "https://github.com/official-afterchange/Bezalel#readme",
+  "bugs": {
+    "url": "https://github.com/official-afterchange/Bezalel/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/official-afterchange/Bezalel.git"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "official-afterchange <official.afterchange@proton.me> (https://github.com/official-afterchange)",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
