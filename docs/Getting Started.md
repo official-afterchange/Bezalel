@@ -1,5 +1,3 @@
-# Getting Started
-
 This guide walks you through installing, configuring, running, and packaging **Bezalel** locally.
 
 ## Prerequisites
