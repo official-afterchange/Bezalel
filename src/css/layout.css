@@ -1,0 +1,210 @@
+/* =========================================================
+   layout.css — Structure générale de la fenêtre
+   (zones, grilles, dimensions et placement des panneaux)
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 13px;
+    user-select: none;
+}
+
+ul {
+    list-style: none;
+}
+
+/* ---------- En-tête : menus + onglets + outils ---------- */
+
+.app-header {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.menu-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--menu-bar-height);
+    padding: 0 var(--padding-layout) 0 22px;
+    -webkit-app-region: drag;
+}
+
+.menu-bar button {
+    -webkit-app-region: no-drag;
+}
+
+.menu-list {
+    display: flex;
+    margin-left: 30px;
+}
+
+.document-title-container {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.window-controls {
+    display: flex;
+    margin-left: auto;
+}
+
+.tabs {
+    display: flex;
+    align-items: flex-end;
+    height: var(--tabs-height);
+    padding: 0 var(--padding-layout);
+}
+
+.tabs-list {
+    display: flex;
+    height: 100%;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    height: var(--toolbar-height);
+    padding: 0 var(--padding-layout);
+}
+
+/* Aligne le groupe d'outils sur le début de la vue 3D */
+.toolbar-spacer {
+    flex-shrink: 0;
+    width: calc(var(--sidebar-width) + var(--space-between-element));
+}
+
+/* ---------- Zone de travail : 3 colonnes ---------- */
+
+.layout-container {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) var(--space-between-element) 1fr var(--space-between-element) var(--sidebar-width);
+    flex: 1;
+    min-height: 0;
+    padding: 0 var(--padding-layout) var(--padding-layout);
+    background-color: var(--bg-layout);
+}
+
+.left-sidebar,
+.right-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+    min-height: 0;
+}
+
+.main-content {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* ---------- Panneau gauche : vue 2D + calques ---------- */
+
+.view-2d {
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+}
+
+.image-list-container {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-between-element);
+}
+
+.skin-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+}
+
+/* ---------- Panneau central : vue 3D ---------- */
+
+.view-3d {
+    flex: 1;
+    display: flex;
+}
+
+.skin-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- Panneau droit : couleurs + palettes ---------- */
+
+.color-picker-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+    flex-shrink: 0;
+}
+
+.color-preview-bar {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: var(--space-between-element);
+    height: 44px;
+}
+
+.color-picker-body {
+    display: grid;
+    grid-template-columns: 1fr 46px;
+    grid-template-rows: 236px 24px;
+    gap: var(--space-between-element) 5px;
+}
+
+.color-saturation-box {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.color-hue-slider {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.color-mode-group {
+    grid-column: 1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-between-element);
+}
+
+.color-palette-section {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--padding-md);
+}
+
+.palette-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--padding-xs);
+}

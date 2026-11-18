@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+    <title>Bezalel</title>
+    <link rel="stylesheet" href="./css/variables.css">
+    <link rel="stylesheet" href="./css/layout.css">
+    <link rel="stylesheet" href="./css/components.css">
+    <script src="./js/renderer.js" defer></script>
+</head>
+<body>
+    <header class="app-header">
+        <nav class="menu-bar">
+            <div class="app-brand">
+                <span class="app-name">Bezalel</span>
+            </div>
+
+            <ul class="menu-list">
+                <li class="menu-item"><button class="menu-button" type="button">File</button></li>
+                <li class="menu-item"><button class="menu-button" type="button">Edit</button></li>
+                <li class="menu-item"><button class="menu-button" type="button">Skin</button></li>
+                <li class="menu-item"><button class="menu-button" type="button">Tools</button></li>
+                <li class="menu-item"><button class="menu-button" type="button">Help</button></li>
+            </ul>
+
+            <div class="document-title-container">
+                <span class="save-status-dot" title="Unsaved modification"></span>
+                <span class="document-title">Bezalel</span>
+            </div>
+
+            <div class="window-controls">
+                <button class="window-control-btn minimize" type="button" aria-label="Réduire">
+                    <span>&minus;</span>
+                </button>
+                <button class="window-control-btn maximize" type="button" aria-label="Agrandir">
+                    <span>&#9633;</span>
+                </button>
+                <button class="window-control-btn close" type="button" aria-label="Fermer">
+                    <span>&times;</span>
+                </button>
+            </div>
+        </nav>
+
+        <nav class="tabs">
+            <ul class="tabs-list">
+                <li class="tab-item active">
+                    <button class="tab-button" type="button">
+                        <img class="tab-icon" src="../assets/skin-icon.svg" alt="">
+                        <span class="tab-title">Minecraft Skin</span>
+                    </button>
+                    <button class="tab-close" type="button" aria-label="Close">&times;</button>
+                </li>
+            </ul>
+            <button class="tab-add" type="button" aria-label="New skin">+</button>
+        </nav>
+
+        <nav class="toolbar">
+            <div class="toolbar-spacer"></div>
+            <div class="tool-group">
+                <button class="tool-button active" type="button" aria-label="Brush" title="Brush">
+                    <svg viewBox="0 0 24 24"><path d="M20.7 3.3a1 1 0 0 0-1.4 0l-9.2 9.2 1.4 1.4 9.2-9.2a1 1 0 0 0 0-1.4zM8.5 14a3 3 0 0 0-3 3c0 1.3-1 2.3-2.5 2.5 1 1.2 2.6 1.5 4 1.5a4 4 0 0 0 4-4 3 3 0 0 0-2.5-3z"/></svg>
+                </button>
+                <button class="tool-button" type="button" aria-label="Fill" title="Fill">
+                    <svg viewBox="0 0 24 24"><path d="M10 2 8.6 3.4l2.3 2.3-6 6a1.5 1.5 0 0 0 0 2.1l5.3 5.3a1.5 1.5 0 0 0 2.1 0l6-6a1.5 1.5 0 0 0 0-2.1L10 2zm-3.2 10.8 5.2-5.2 5.2 5.2H6.8zM19.5 14s-2 2.2-2 3.5a2 2 0 0 0 4 0c0-1.3-2-3.5-2-3.5zM3 21h18v2H3z"/></svg>
+                </button>
+                <button class="tool-button" type="button" aria-label="Eraser" title="Eraser">
+                    <svg viewBox="0 0 24 24"><path d="M15.1 3.6a2 2 0 0 1 2.8 0l3.5 3.5a2 2 0 0 1 0 2.8L12.3 19H20v2H8.5l-4.9-4.9a2 2 0 0 1 0-2.8L15.1 3.6zM8.3 11.4l-3.3 3.3 4.3 4.3h.2l3.1-3.1-4.3-4.5z"/></svg>
+                </button>
+                <button class="tool-button" type="button" aria-label="Eyedropper" title="Eyedropper">
+                    <svg viewBox="0 0 24 24"><path d="M20.7 5.6 18.4 3.3a1 1 0 0 0-1.4 0l-3.1 3.1-1.9-1.9-1.4 1.4 1.4 1.4L3 16.3V21h4.7l9-9 1.4 1.4 1.4-1.4-1.9-1.9 3.1-3.1a1 1 0 0 0 0-1.4zM6.9 19H5v-1.9l8.1-8.1 1.9 1.9L6.9 19z"/></svg>
+                </button>
+                <button class="tool-button" type="button" aria-label="Gradient" title="Gradient">
+                    <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm2 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zM9 9h2v2H9zm4 0h2v2h-2zm-6 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zm-6 2h2v2H9zm4 0h2v2h-2zM7 15h10v2H7z"/></svg>
+                </button>
+                <button class="tool-button has-dropdown" type="button" aria-label="Selection" title="Selection">
+                    <svg viewBox="0 0 24 24"><path d="M3 3h4v2H5v2H3V3zm6 0h2v2H9zm4 0h2v2h-2zm4 0h4v4h-2V5h-2V3zM3 9h2v2H3zm16 0h2v2h-2zM3 13h2v2H3zm16 0h2v2h-2zM3 17h2v2h2v2H3v-4zm16 0h2v4h-4v-2h2v-2zM9 19h2v2H9zm4 0h2v2h-2z"/></svg>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="layout-container">
+        <aside class="left-sidebar">
+            <section class="panel view-2d">
+                <canvas class="skin-canvas"></canvas>
+            </section>
+
+            <section class="panel image-list-container">
+                <ul class="skin-list">
+                    <li class="skin-item active">
+                        <button class="skin-row-btn" type="button">
+                            <div class="skin-thumb">
+                                <img src="../assets/skin-icon.svg" alt="">
+                            </div>
+                            <div class="skin-info">
+                                <span class="skin-name">steve.png</span>
+                                <span class="skin-dimensions">64x64 (16x)</span>
+                            </div>
+                        </button>
+                        <span class="visibility-toggle" role="button" aria-label="toggle visibility">
+                            <svg class="eye-icon" viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                            </svg>
+                        </span>
+                    </li>
+                    <li class="skin-item"></li>
+                    <li class="skin-item"></li>
+                </ul>
+            </section>
+        </aside>
+
+        <div class="resizer" data-direction="left"></div>
+
+        <main class="main-content panel">
+            <div class="view-3d">
+                <canvas class="skin-canvas"></canvas>
+            </div>
+        </main>
+
+        <div class="resizer" data-direction="right"></div>
+
+        <aside class="right-sidebar">
+            <section class="color-picker-section">
+                <div class="color-preview-bar">
+                    <div class="color-swatch" data-color="#ffffff"></div>
+                    <span class="color-hex-code">#FFFFFF</span>
+                </div>
+
+                <div class="color-picker-body">
+                    <div class="color-saturation-box">
+                        <div class="color-picker-handle"></div>
+                    </div>
+
+                    <div class="color-hue-slider">
+                        <div class="hue-slider-handle"></div>
+                    </div>
+
+                    <div class="color-mode-group">
+                        <button type="button" class="color-mode-button active">HEX</button>
+                        <button type="button" class="color-mode-button">RGB</button>
+                        <button type="button" class="color-mode-button">HSL</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel color-palette-section">
+                <div class="color-palette-group">
+                    <span class="palette-title">Skin Tones</span>
+                    <div class="palette-grid">
+                        <button type="button" class="palette-color" data-color="#ffd8b5" aria-label="Peau très claire"></button>
+                        <button type="button" class="palette-color" data-color="#f1c27d" aria-label="Peau claire"></button>
+                        <button type="button" class="palette-color" data-color="#e0ac69" aria-label="Peau moyenne claire"></button>
+                        <button type="button" class="palette-color" data-color="#c68642" aria-label="Peau mate"></button>
+                        <button type="button" class="palette-color" data-color="#8d5524" aria-label="Peau foncée"></button>
+                        <button type="button" class="palette-color" data-color="#5c3818" aria-label="Peau très foncée"></button>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </div>
+</body>
+</html>
