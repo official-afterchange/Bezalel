@@ -167,7 +167,9 @@ const buildPlayer = (skin) => {
     for (const [name, size, position, baseUv, overlayUv] of parts) {
         const part = new THREE.Group()
         part.name = name
-        part.position.set(...position)
+        part.userData.basePosition = new THREE.Vector3(...position)
+        part.userData.spreadOffset = SPREAD_OFFSETS[name]
+        part.position.copy(part.userData.basePosition).addScaledVector(part.userData.spreadOffset, spreadAmount)
         part.add(createPart(size, baseUv, 0, baseMaterial, texSize))
         if (overlayUv) {
             const overlay = createPart(size, overlayUv, name === 'head' ? 0.5 : 0.25, overlayMaterial, texSize)
@@ -207,6 +209,54 @@ const setOuterLayerVisible = (visible) => {
 }
 
 overlayToggle.addEventListener('click', () => setOuterLayerVisible(!showOuterLayer))
+
+/* =========================================================
+   Membres espacés : écarte chaque partie du corps pour mieux voir
+   les faces cachées (dessous des bras, intérieur des jambes...)
+   ========================================================= */
+
+// Décalage (en pixels de skin) de chaque partie quand le mode est actif
+const SPREAD_OFFSETS = {
+    head:     new THREE.Vector3(0, 3, 0),
+    body:     new THREE.Vector3(0, 0, 0),
+    rightArm: new THREE.Vector3(-3, 0, 0),
+    leftArm:  new THREE.Vector3(3, 0, 0),
+    rightLeg: new THREE.Vector3(-1.5, -3, 0),
+    leftLeg:  new THREE.Vector3(1.5, -3, 0)
+}
+
+const spreadToggle = document.querySelector('.view-3d .spread-toggle')
+let spreadTarget = 0 // 0 = collé, 1 = espacé (gardé d'un skin à l'autre)
+let spreadAmount = 0 // valeur animée
+
+const applySpread = () => {
+    player?.children.forEach((part) => {
+        part.position.copy(part.userData.basePosition).addScaledVector(part.userData.spreadOffset, spreadAmount)
+    })
+    requestRender()
+}
+
+// Transition douce (~200 ms)
+let spreadAnimation = null
+const animateSpread = () => {
+    cancelAnimationFrame(spreadAnimation)
+    const start = spreadAmount
+    const startTime = performance.now()
+    const step = (now) => {
+        const t = Math.min((now - startTime) / 200, 1)
+        const eased = 1 - (1 - t) ** 3
+        spreadAmount = start + (spreadTarget - start) * eased
+        applySpread()
+        if (t < 1) spreadAnimation = requestAnimationFrame(step)
+    }
+    spreadAnimation = requestAnimationFrame(step)
+}
+
+spreadToggle.addEventListener('click', () => {
+    spreadTarget = spreadTarget ? 0 : 1
+    spreadToggle.setAttribute('aria-pressed', String(Boolean(spreadTarget)))
+    animateSpread()
+})
 
 const showSkin = (skin) => {
     if (player) {

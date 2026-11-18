@@ -47,20 +47,57 @@ ipcMain.on('window:close', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.close()
 })
 
-// Import de skins : ouvre le sélecteur de fichiers et renvoie le contenu des PNG choisis
+// Fichiers .bzl que l'utilisateur a choisis lui-même (ouverts ou enregistrés).
+// L'interface ne peut réenregistrer sans dialogue que vers l'un de ces chemins.
+const PROJECT_EXTENSION = '.bzl'
+const knownProjectPaths = new Set()
+
+// Import : skins (.png) et projets Bezalel (.bzl), renvoie le contenu des fichiers choisis
 ipcMain.handle('skin:import', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-        title: 'Import skin',
-        filters: [{ name: 'Minecraft skin', extensions: ['png'] }],
+        title: 'Import skin or project',
+        filters: [
+            { name: 'Skins and Bezalel projects', extensions: ['png', 'bzl'] },
+            { name: 'Minecraft skin', extensions: ['png'] },
+            { name: 'Bezalel project', extensions: ['bzl'] }
+        ],
         properties: ['openFile', 'multiSelections']
     })
     if (canceled) return []
 
-    return Promise.all(filePaths.map(async (filePath) => ({
-        name: path.basename(filePath),
-        data: await fs.readFile(filePath)
-    })))
+    return Promise.all(filePaths.map(async (filePath) => {
+        if (path.extname(filePath).toLowerCase() === PROJECT_EXTENSION) knownProjectPaths.add(filePath)
+        return {
+            name: path.basename(filePath),
+            path: filePath,
+            data: await fs.readFile(filePath)
+        }
+    }))
+})
+
+// Enregistrement d'un onglet en .bzl. Ouvre le dialogue si l'onglet n'a pas encore
+// de fichier (ou pour "Enregistrer sous"), sinon réécrit le même fichier.
+ipcMain.handle('project:save', async (event, { filePath, defaultName, content, saveAs }) => {
+    if (typeof content !== 'string') throw new Error('Invalid project content')
+
+    let target = !saveAs && knownProjectPaths.has(filePath) ? filePath : null
+    if (!target) {
+        const win = BrowserWindow.fromWebContents(event.sender)
+        const result = await dialog.showSaveDialog(win, {
+            title: 'Save tab',
+            defaultPath: filePath || `${defaultName || 'Untitled'}${PROJECT_EXTENSION}`,
+            filters: [{ name: 'Bezalel project', extensions: ['bzl'] }],
+            properties: ['showOverwriteConfirmation']
+        })
+        if (result.canceled || !result.filePath) return null
+        target = result.filePath
+        if (path.extname(target).toLowerCase() !== PROJECT_EXTENSION) target += PROJECT_EXTENSION
+    }
+
+    await fs.writeFile(target, content, 'utf8')
+    knownProjectPaths.add(target)
+    return { filePath: target, name: path.basename(target, path.extname(target)) }
 })
 
 app.on('ready', () => {

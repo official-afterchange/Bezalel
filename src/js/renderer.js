@@ -100,19 +100,48 @@ const updateTabIcon = (workspace) => {
     icon.classList.toggle('is-empty', !skin)
 }
 
-const createWorkspace = () => {
+const documentTitle = document.querySelector('.document-title')
+const documentSaveDot = document.querySelector('.document-title-container .save-status-dot')
+
+// Rond "non enregistré" sur l'onglet + titre et rond dans la barre de titre pour l'onglet actif
+const updateTabState = (workspace) => {
+    const { tabElement } = workspace
+    tabElement.classList.toggle('is-dirty', workspace.dirty)
+    tabElement.querySelector('.tab-title').textContent = workspace.title
+    tabElement.querySelector('.tab-button').title = workspace.filePath ?? `${workspace.title} (not saved)`
+    tabElement.querySelector('.tab-dirty-dot').title = workspace.dirty ? 'Unsaved changes' : ''
+
+    if (workspace === activeWorkspace) {
+        documentTitle.textContent = workspace.title
+        documentSaveDot.hidden = !workspace.dirty
+        document.title = `${workspace.dirty ? '• ' : ''}${workspace.title} — Bezalel`
+    }
+}
+
+const markDirty = (workspace) => {
+    workspace.revision++
+    workspace.dirty = true
+    updateTabState(workspace)
+}
+
+// options : { title, skins, selectedSkinId, filePath, dirty } (onglet vide par défaut)
+const createWorkspace = (options = {}) => {
     const id = nextWorkspaceId++
     const tabElement = tabItemTemplate.content.firstElementChild.cloneNode(true)
     const workspace = {
         id,
-        title: id === 1 ? 'Minecraft Skin' : `Minecraft Skin ${id}`,
-        skins: [],
-        selectedSkinId: null,
+        title: options.title ?? (id === 1 ? 'Minecraft Skin' : `Minecraft Skin ${id}`),
+        skins: options.skins ?? [],
+        selectedSkinId: options.selectedSkinId ?? null,
+        filePath: options.filePath ?? null,
+        // Un nouvel onglet n'est pas encore enregistré
+        dirty: options.dirty ?? true,
+        // Compteur de modifications : sert à savoir si l'onglet a changé pendant un enregistrement
+        revision: 0,
         tabElement
     }
 
     tabElement.dataset.workspaceId = id
-    tabElement.querySelector('.tab-title').textContent = workspace.title
     tabElement.querySelector('.tab-button').addEventListener('click', () => activateWorkspace(workspace))
     tabElement.querySelector('.tab-close').addEventListener('click', () => closeWorkspace(workspace))
     // Clic molette sur un onglet = le fermer
@@ -134,6 +163,7 @@ const activateWorkspace = (workspace) => {
         ws.tabElement.classList.toggle('active', isActive)
         ws.tabElement.querySelector('.tab-button').setAttribute('aria-selected', String(isActive))
     })
+    updateTabState(workspace)
     renderSkinList()
     showSelectedSkin()
 }
@@ -141,6 +171,9 @@ const activateWorkspace = (workspace) => {
 const closeWorkspace = (workspace) => {
     const index = workspaces.indexOf(workspace)
     if (index === -1) return
+    // Évite de perdre des skins non enregistrés par un clic malheureux
+    if (workspace.dirty && workspace.skins.length > 0 &&
+        !confirm(`"${workspace.title}" has unsaved changes. Close it anyway?`)) return
 
     workspaces.splice(index, 1)
     workspace.tabElement.remove()
@@ -216,6 +249,7 @@ const removeSkin = (id) => {
     skins.splice(index, 1)
     skinList.querySelector(`.skin-item[data-skin-id="${id}"]`)?.remove()
     skinListEmpty.hidden = skins.length > 0
+    markDirty(activeWorkspace)
 
     if (activeWorkspace.selectedSkinId === id) {
         const neighbour = skins[index] ?? skins[index - 1] ?? null
@@ -249,6 +283,103 @@ const loadSkin = async ({ name, data }) => {
     return { id: nextSkinId++, name, width: texture.width, height: texture.height, texture }
 }
 
+/* =========================================================
+   Projets Bezalel (.bzl) : un onglet complet enregistré en JSON
+   { format, version, title, selectedSkin, skins: [{ name, width, height, png (base64) }] }
+   ========================================================= */
+
+const PROJECT_FORMAT = 'bezalel'
+const PROJECT_VERSION = 1
+
+const canvasToBase64 = async (canvas) => {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    }
+    return btoa(binary)
+}
+
+const base64ToBytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+
+const serializeWorkspace = async (workspace) => JSON.stringify({
+    format: PROJECT_FORMAT,
+    version: PROJECT_VERSION,
+    title: workspace.title,
+    selectedSkin: workspace.skins.findIndex((s) => s.id === workspace.selectedSkinId),
+    skins: await Promise.all(workspace.skins.map(async (skin) => ({
+        name: skin.name,
+        width: skin.width,
+        height: skin.height,
+        png: await canvasToBase64(skin.texture)
+    })))
+}, null, 2)
+
+const saveWorkspace = async ({ saveAs = false } = {}) => {
+    closeMenu()
+    if (!window.projectFiles) return
+    const workspace = activeWorkspace
+    const savedRevision = workspace.revision
+
+    const result = await window.projectFiles.save({
+        filePath: workspace.filePath,
+        defaultName: workspace.title,
+        content: await serializeWorkspace(workspace),
+        saveAs
+    })
+    if (!result || !workspaces.includes(workspace)) return
+
+    workspace.filePath = result.filePath
+    workspace.title = result.name
+    // Si l'onglet a été modifié pendant l'écriture, le fichier n'est déjà plus à jour
+    workspace.dirty = workspace.revision !== savedRevision
+    updateTabState(workspace)
+}
+
+// Ouvre un .bzl dans un nouvel onglet (ou réutilise l'onglet actif s'il est vide et jamais enregistré)
+const openProject = async (file) => {
+    const already = workspaces.find((ws) => ws.filePath === file.path)
+    if (already) {
+        activateWorkspace(already)
+        return
+    }
+
+    let project
+    try {
+        project = JSON.parse(new TextDecoder().decode(file.data))
+    } catch {
+        throw new Error(`${file.name}: not a valid Bezalel project`)
+    }
+    if (project?.format !== PROJECT_FORMAT || !Array.isArray(project.skins)) {
+        throw new Error(`${file.name}: not a valid Bezalel project`)
+    }
+    if (project.version > PROJECT_VERSION) {
+        throw new Error(`${file.name}: made with a newer version of Bezalel`)
+    }
+
+    const skins = []
+    for (const entry of project.skins) {
+        skins.push(await loadSkin({ name: entry.name, data: base64ToBytes(entry.png) }))
+    }
+
+    const emptyTab = activeWorkspace && activeWorkspace.skins.length === 0 && !activeWorkspace.filePath
+        ? activeWorkspace
+        : null
+
+    createWorkspace({
+        title: file.name.replace(/\.bzl$/i, ''),
+        skins,
+        selectedSkinId: skins[project.selectedSkin]?.id ?? skins[0]?.id ?? null,
+        filePath: file.path,
+        dirty: false
+    })
+    // Fermé après la création du nouvel onglet, sinon un onglet vide serait recréé
+    if (emptyTab) closeWorkspace(emptyTab)
+}
+
+const isProjectFile = (file) => /\.bzl$/i.test(file.name)
+
 const importSkins = async () => {
     closeMenu()
     if (!window.skinFiles) return
@@ -259,7 +390,7 @@ const importSkins = async () => {
     const errors = []
     let lastImported = null
 
-    for (const file of files) {
+    for (const file of files.filter((f) => !isProjectFile(f))) {
         try {
             const skin = await loadSkin(file)
             workspace.skins.push(skin)
@@ -271,6 +402,7 @@ const importSkins = async () => {
 
     if (lastImported && workspaces.includes(workspace)) {
         workspace.selectedSkinId = lastImported.id
+        markDirty(workspace)
         if (workspace === activeWorkspace) {
             renderSkinList()
             showSelectedSkin()
@@ -278,6 +410,16 @@ const importSkins = async () => {
             updateTabIcon(workspace)
         }
     }
+
+    // Les projets s'ouvrent chacun dans leur onglet, après les skins
+    for (const file of files.filter(isProjectFile)) {
+        try {
+            await openProject(file)
+        } catch (error) {
+            errors.push(error.message.startsWith(file.name) ? error.message : `${file.name}: could not be opened`)
+        }
+    }
+
     if (errors.length) alert(`Some files could not be imported:\n\n${errors.join('\n')}`)
 }
 
@@ -287,13 +429,15 @@ const importSkins = async () => {
 
 const actions = {
     'import-skin': importSkins,
-    'new-tab': createWorkspace
+    'new-tab': () => createWorkspace(),
+    'save': () => saveWorkspace(),
+    'save-as': () => saveWorkspace({ saveAs: true })
 }
 
 document.querySelectorAll('.submenu-button[data-action]').forEach((button) => {
     button.addEventListener('click', () => actions[button.dataset.action]?.())
 })
-document.querySelector('.tab-add').addEventListener('click', createWorkspace)
+document.querySelector('.tab-add').addEventListener('click', () => createWorkspace())
 
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeMenu()
@@ -303,9 +447,16 @@ document.addEventListener('keydown', (event) => {
         // Pas de suppression en chaîne : il faut recliquer sur un skin
         lastClickedSkinId = null
     }
+    if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        saveWorkspace({ saveAs: true })
+    }
     if (event.ctrlKey && !event.shiftKey && !event.altKey) {
         const key = event.key.toLowerCase()
-        if (key === 'o') {
+        if (key === 's') {
+            event.preventDefault()
+            saveWorkspace()
+        } else if (key === 'o') {
             event.preventDefault()
             importSkins()
         } else if (key === 't') {

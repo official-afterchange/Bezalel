@@ -66,6 +66,10 @@ button:focus-visible {
     outline: none;
 }
 
+.submenu-separator {
+    background-color: var(--bg-active);
+}
+
 .submenu-shortcut {
     color: var(--text-secondary);
     font-size: 11px;
@@ -118,11 +122,21 @@ button:focus-visible {
     color: var(--text-primary);
 }
 
+.tab-dirty-dot {
+    border-radius: 50%;
+    background-color: var(--text-primary);
+    visibility: hidden;
+}
+
+.tab-item.is-dirty .tab-dirty-dot {
+    visibility: visible;
+}
+
 .tab-button {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 14px;
+    gap: 9px;
     height: 100%;
     min-width: 0;
     text-align: left;
@@ -383,9 +397,13 @@ button:focus-visible {
 
 .color-swatch {
     background-color: var(--bg-element);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .color-hex-code {
+    overflow: hidden;
+    white-space: nowrap;
+    user-select: text;
     display: flex;
     align-items: center;
     padding: 0 var(--padding-md);
@@ -402,10 +420,12 @@ button:focus-visible {
         linear-gradient(to top, #000, transparent),
         linear-gradient(to right, #fff, transparent);
     cursor: crosshair;
+    touch-action: none;
 }
 
 .color-hue-slider {
     position: relative;
+    touch-action: none;
     background-image: linear-gradient(to bottom,
         hsl(0, 100%, 50%),
         hsl(60, 100%, 50%),
