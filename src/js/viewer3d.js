@@ -228,6 +228,7 @@ const buildPlayer = (skin) => {
         part.userData.basePosition = new THREE.Vector3(...position)
         part.userData.spreadOffset = SPREAD_OFFSETS[name]
         part.position.copy(part.userData.basePosition).addScaledVector(part.userData.spreadOffset, spreadAmount)
+        part.visible = partVisibility[name]
         part.add(createPart(size, baseUv, 0, baseMaterial, texSize))
         if (overlayUv) {
             const overlay = createPart(size, overlayUv, name === 'head' ? 0.5 : 0.25, overlayMaterial, texSize)
@@ -318,6 +319,24 @@ const animateSpread = () => {
     }
     spreadAnimation = requestAnimationFrame(step)
 }
+
+/* =========================================================
+   Parties du corps masquables (silhouette en bas à droite).
+   Une partie masquée n'est plus dessinée ni touchée par les outils en 3D.
+   ========================================================= */
+
+const partVisibility = { head: true, body: true, rightArm: true, leftArm: true, rightLeg: true, leftLeg: true }
+
+document.querySelectorAll('.view-3d .body-part-toggle').forEach((button) => {
+    button.addEventListener('click', () => {
+        const name = button.dataset.part
+        partVisibility[name] = !partVisibility[name]
+        button.setAttribute('aria-pressed', String(partVisibility[name]))
+        const part = player?.getObjectByName(name)
+        if (part) part.visible = partVisibility[name]
+        requestRender()
+    })
+})
 
 spreadToggle.addEventListener('click', () => {
     spreadTarget = spreadTarget ? 0 : 1

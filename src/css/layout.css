@@ -479,3 +479,29 @@ body.is-home .tool-group {
 .recent-empty {
     padding: var(--padding-md) 0;
 }
+
+/* ---------- Vue 3D : silhouette pour masquer les parties du corps ---------- */
+
+/* Grille aux proportions d'un skin : bras 4, torse 8, tête 8x8, torse/bras/jambes 12 de haut */
+.body-part-toggles {
+    position: absolute;
+    right: var(--padding-md);
+    bottom: var(--padding-md);
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 14px);
+    grid-template-rows: 28px 42px 42px;
+    grid-template-areas:
+        ".        head     head     .      "
+        "rightArm body     body     leftArm"
+        ".        rightLeg leftLeg  .      ";
+    gap: 2px;
+    padding: var(--padding-sm);
+}
+
+.part-head      { grid-area: head; }
+.part-body      { grid-area: body; }
+.part-right-arm { grid-area: rightArm; }
+.part-left-arm  { grid-area: leftArm; }
+.part-right-leg { grid-area: rightLeg; }
+.part-left-leg  { grid-area: leftLeg; }

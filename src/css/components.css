@@ -739,3 +739,35 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     opacity: 0.3;
     cursor: not-allowed;
 }
+
+/* ---------- Vue 3D : silhouette des parties du corps ---------- */
+
+.body-part-toggles {
+    border: 1px solid var(--bg-element);
+    border-radius: var(--radius-outer);
+    background-color: rgba(26, 26, 26, 0.85);
+}
+
+.body-part-toggle {
+    border-radius: 2px;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* Partie affichée */
+.body-part-toggle[aria-pressed="true"] {
+    background-color: #6b6b6b;
+}
+
+.body-part-toggle[aria-pressed="true"]:hover {
+    background-color: #8a8a8a;
+}
+
+/* Partie masquée : seulement le contour */
+.body-part-toggle[aria-pressed="false"] {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px #5a5a5a;
+}
+
+.body-part-toggle[aria-pressed="false"]:hover {
+    box-shadow: inset 0 0 0 1px var(--text-secondary);
+}
