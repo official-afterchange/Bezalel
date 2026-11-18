@@ -86,3 +86,28 @@ Focus shifted to defining the application's user interface and user experience (
 * **Design Foundation:** Set up a clean interface skeleton to make component integration straightforward in subsequent development cycles.
 
 ---
+
+## Week 3: UI Wireframing
+
+**Date :** 14.10.2026
+**Status:** Completed
+
+### 1. Summary of Objectives for Week 3
+
+Focus shifted to defining the application's user interface and user experience (UI/UX) by creating the primary app layout and main visual mockup.
+
+### 2. Work Completed
+
+#### A. Application Mockup & Wireframing
+
+* **Main Interface Mockup:** Designed and implemented the core application layout template.
+
+* **Layout Structure:** Established the main visual layout divided into four main functional sections:
+
+  * Top bar for tab management and editing tools.
+
+  * Left sidebar dedicated to the 2D pixel grid and layer stack UI.
+
+  * Center viewport container for the upcoming 3D preview engine.
+
+  * Right panel designated for color pickers and custom color palettes.

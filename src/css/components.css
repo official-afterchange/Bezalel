@@ -1,0 +1,392 @@
+/* =========================================================
+   components.css — Apparence des composants
+   (couleurs, bordures, états, typographie, icônes)
+   ========================================================= */
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+button:focus-visible {
+    outline: 1px solid var(--text-secondary);
+    outline-offset: 1px;
+}
+
+/* ---------- Panneau générique ---------- */
+
+.panel {
+    background-color: var(--bg-surface);
+    border-radius: var(--radius-outer);
+}
+
+/* ---------- Barre de menus ---------- */
+
+.app-name {
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.2px;
+}
+
+.menu-button {
+    padding: var(--padding-xs) var(--padding-sm);
+    border-radius: var(--radius-inner);
+    font-size: 18px;
+}
+
+.menu-button:hover {
+    background-color: var(--bg-hover);
+}
+
+.document-title {
+    font-size: 12px;
+}
+
+.save-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--text-primary);
+}
+
+.window-control-btn {
+    width: 36px;
+    height: 28px;
+    border-radius: var(--radius-inner);
+    font-size: 16px;
+    color: var(--text-secondary);
+}
+
+.window-control-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.window-control-btn.close:hover {
+    background-color: #c42b1c;
+}
+
+/* ---------- Onglets ---------- */
+
+.tab-item {
+    display: flex;
+    align-items: center;
+    width: 223px;
+    padding: 0 var(--padding-sm) 0 var(--padding-sm);
+    border-radius: var(--radius-outer) var(--radius-outer) 0 0;
+}
+
+.tab-item.active {
+    background-color: var(--bg-tab);
+}
+
+.tab-button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    min-width: 0;
+    text-align: left;
+}
+
+.tab-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-inner);
+    image-rendering: pixelated;
+}
+
+.tab-title {
+    overflow: hidden;
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tab-close {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1;
+    opacity: 0;
+}
+
+.tab-item:hover .tab-close {
+    opacity: 1;
+}
+
+.tab-close:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.tab-add {
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    margin-left: var(--space-between-element);
+    border-radius: var(--radius-inner);
+    font-size: 24px;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.tab-add:hover {
+    background-color: var(--bg-hover);
+}
+
+/* ---------- Barre d'outils ---------- */
+
+.toolbar {
+    background-color: var(--bg-layout);
+    background-image: linear-gradient(110deg, transparent 6%, rgba(255, 255, 255, 0.06) 9%, transparent 14%);
+}
+
+.tool-group {
+    display: flex;
+    gap: var(--space-between-element);
+}
+
+.tool-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tool-size);
+    height: var(--tool-size);
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-tool);
+}
+
+.tool-button svg {
+    width: 21px;
+    height: 21px;
+    fill: var(--text-primary);
+}
+
+.tool-button:hover {
+    background-color: var(--bg-hover);
+}
+
+.tool-button.active {
+    background-color: var(--bg-active);
+}
+
+.tool-button.has-dropdown {
+    position: relative;
+    justify-content: flex-start;
+    width: calc(var(--tool-size) + 18px);
+    padding-left: 8px;
+}
+
+.tool-button.has-dropdown::after {
+    content: "";
+    position: absolute;
+    right: 7px;
+    bottom: 8px;
+    border-top: 4px solid var(--text-secondary);
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+}
+
+/* ---------- Vues 2D / 3D ---------- */
+
+.skin-canvas {
+    image-rendering: pixelated;
+}
+
+/* ---------- Liste des calques ---------- */
+
+.skin-item {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+}
+
+.skin-item:hover {
+    background-color: var(--bg-hover);
+}
+
+.skin-row-btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--padding-sm);
+    height: 100%;
+    min-width: 0;
+    padding: 0 var(--padding-sm);
+    text-align: left;
+}
+
+.skin-thumb {
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-surface);
+}
+
+.skin-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+.skin-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.skin-name {
+    font-size: 12px;
+}
+
+.skin-dimensions {
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.visibility-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: var(--padding-xs);
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.visibility-toggle:hover {
+    color: var(--text-primary);
+}
+
+.eye-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* ---------- Séparateurs redimensionnables ---------- */
+
+.resizer {
+    cursor: col-resize;
+}
+
+/* ---------- Sélecteur de couleur ---------- */
+
+.color-swatch,
+.color-hex-code,
+.color-saturation-box,
+.color-hue-slider,
+.color-mode-button {
+    border-radius: var(--radius-inner);
+}
+
+.color-swatch {
+    background-color: var(--bg-element);
+}
+
+.color-hex-code {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--padding-md);
+    background-color: var(--bg-surface);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+.color-saturation-box {
+    position: relative;
+    background-color: hsl(0, 100%, 50%);
+    background-image:
+        linear-gradient(to top, #000, transparent),
+        linear-gradient(to right, #fff, transparent);
+    cursor: crosshair;
+}
+
+.color-hue-slider {
+    position: relative;
+    background-image: linear-gradient(to bottom,
+        hsl(0, 100%, 50%),
+        hsl(60, 100%, 50%),
+        hsl(120, 100%, 50%),
+        hsl(180, 100%, 50%),
+        hsl(240, 100%, 50%),
+        hsl(300, 100%, 50%),
+        hsl(360, 100%, 50%));
+    cursor: ns-resize;
+}
+
+.color-picker-handle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.hue-slider-handle {
+    position: absolute;
+    top: 0;
+    left: -2px;
+    right: -2px;
+    height: 6px;
+    border: 2px solid #fff;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.color-mode-button {
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.color-mode-button:hover {
+    color: var(--text-primary);
+}
+
+.color-mode-button.active {
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+}
+
+/* ---------- Palettes ---------- */
+
+.palette-title {
+    display: block;
+    margin-bottom: var(--margin-sm);
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.palette-color {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+    transition: transform 0.08s ease;
+}
+
+.palette-color:hover {
+    transform: scale(1.08);
+}

@@ -1,0 +1,45 @@
+:root {
+    /* --- Fonds généraux --- */
+    --bg-app: #1e1e1e;          /* Fond global de la fenêtre */
+    --bg-layout: #242424;       /* Fond de la zone principale sous le header */
+    --bg-surface: #1a1a1a;      /* Fond des panneaux (asides, main) */
+    
+    /* --- Fonds interactifs & Éléments --- */
+    --bg-element: #2c2c2c;      /* Items de liste skin, palettes de couleurs */
+    --bg-tab: #242424;          /* Fond d'un onglet */
+    --bg-tool: #1a1a1a;         /* Fond d'un bouton d'outil */
+
+    /* --- Espacements spécifiques --- */
+    --padding-layout: 13px;     /* Padding global des conteneurs */
+    --space-between-element: 7px; /* Espace entre les éléments adjacents */
+
+    /* --- Paddings génériques (max 12px) --- */
+    --padding-xs: 4px;          /* Très petit padding (éléments serrés, badges) */
+    --padding-sm: 8px;          /* Petit padding (boutons, inputs) */
+    --padding-md: 12px;         /* Padding moyen (conteneurs internes) */
+
+    /* --- Marges génériques (max 12px) --- */
+    --margin-xs: 4px;           /* Très petite marge */
+    --margin-sm: 8px;           /* Petite marge */
+    --margin-md: 12px;          /* Marge moyenne */
+
+    /* --- Rayons de bordure --- */
+    --radius-inner: 3px;        /* Coins intérieurs (petits éléments) */
+    --radius-outer: 5px;        /* Coins extérieurs (grands conteneurs) */
+
+    /* --- États interactifs --- */
+    --bg-hover: #333333;        /* Survol d'un élément */
+    --bg-active: #3a3a3a;       /* Élément actif / sélectionné */
+
+    /* --- Texte --- */
+    --text-primary: #f2f2f2;    /* Texte principal */
+    --text-secondary: #a6a6a6;  /* Texte secondaire (dimensions, labels) */
+    --font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    /* --- Dimensions de la structure --- */
+    --menu-bar-height: 48px;    /* Barre de menus */
+    --tabs-height: 40px;        /* Barre d'onglets */
+    --toolbar-height: 50px;     /* Barre d'outils */
+    --sidebar-width: 275px;     /* Largeur des panneaux latéraux */
+    --tool-size: 37px;          /* Taille d'un bouton d'outil */
+}
