@@ -230,6 +230,30 @@ button:focus-visible {
     image-rendering: pixelated;
 }
 
+/* Boutons de la vue 3D */
+.view-3d-button {
+    border: 1px solid var(--bg-element);
+    border-radius: var(--radius-inner);
+    background-color: rgba(26, 26, 26, 0.85);
+    color: var(--text-secondary);
+}
+
+.view-3d-button svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.view-3d-button:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.view-3d-button[aria-pressed="true"] {
+    background-color: var(--bg-active);
+    color: var(--text-primary);
+}
+
 /* Damier sous la texture pour voir les pixels transparents */
 .view-2d .skin-canvas.has-skin {
     background-color: #2a2a2a;

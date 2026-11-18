@@ -172,6 +172,8 @@ const buildPlayer = (skin) => {
         if (overlayUv) {
             const overlay = createPart(size, overlayUv, name === 'head' ? 0.5 : 0.25, overlayMaterial, texSize)
             overlay.name = `${name}Overlay`
+            overlay.userData.isOverlay = true
+            overlay.visible = showOuterLayer
             part.add(overlay)
         }
         player.add(part)
@@ -186,6 +188,25 @@ const buildPlayer = (skin) => {
 }
 
 let player = null
+
+/* =========================================================
+   Couche extérieure (chapeau, veste, manches, pantalon)
+   ========================================================= */
+
+// Gardé d'un skin à l'autre
+let showOuterLayer = true
+const overlayToggle = document.querySelector('.view-3d .overlay-toggle')
+
+const setOuterLayerVisible = (visible) => {
+    showOuterLayer = visible
+    overlayToggle.setAttribute('aria-pressed', String(visible))
+    player?.traverse((obj) => {
+        if (obj.userData.isOverlay) obj.visible = visible
+    })
+    requestRender()
+}
+
+overlayToggle.addEventListener('click', () => setOuterLayerVisible(!showOuterLayer))
 
 const showSkin = (skin) => {
     if (player) {

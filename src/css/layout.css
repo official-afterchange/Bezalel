@@ -179,8 +179,28 @@ ul {
 /* ---------- Panneau central : vue 3D ---------- */
 
 .view-3d {
+    position: relative;
     flex: 1;
     display: flex;
+    min-width: 0;
+}
+
+/* Boutons posés par-dessus la vue 3D, coin supérieur gauche */
+.view-3d-overlay-controls {
+    position: absolute;
+    top: var(--padding-md);
+    left: var(--padding-md);
+    z-index: 1;
+    display: flex;
+    gap: var(--space-between-element);
+}
+
+.view-3d-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tool-size);
+    height: var(--tool-size);
 }
 
 .skin-canvas {
