@@ -104,13 +104,18 @@ button:focus-visible {
 .tab-item {
     display: flex;
     align-items: center;
-    width: 223px;
     padding: 0 var(--padding-sm) 0 var(--padding-sm);
     border-radius: var(--radius-outer) var(--radius-outer) 0 0;
+    color: var(--text-secondary);
+}
+
+.tab-item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
 }
 
 .tab-item.active {
     background-color: var(--bg-tab);
+    color: var(--text-primary);
 }
 
 .tab-button {
@@ -124,10 +129,21 @@ button:focus-visible {
 }
 
 .tab-icon {
+    flex-shrink: 0;
     width: 28px;
     height: 28px;
     border-radius: var(--radius-inner);
     image-rendering: pixelated;
+}
+
+/* Onglet sans skin : tête générique */
+.tab-icon.is-empty {
+    background: url("../../assets/skin-icon.svg") center / cover;
+    opacity: 0.6;
+}
+
+.tab-item.active .tab-close {
+    opacity: 1;
 }
 
 .tab-title {

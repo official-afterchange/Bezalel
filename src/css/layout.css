@@ -110,7 +110,18 @@ ul {
 
 .tabs-list {
     display: flex;
+    gap: 2px;
     height: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+/* Les onglets rétrécissent quand il y en a beaucoup */
+.tab-item {
+    flex: 0 1 auto;
+    width: 223px;
+    min-width: 120px;
 }
 
 .toolbar {
@@ -185,11 +196,11 @@ ul {
     min-width: 0;
 }
 
-/* Boutons posés par-dessus la vue 3D, coin supérieur gauche */
+/* Boutons posés par-dessus la vue 3D, coin supérieur droit */
 .view-3d-overlay-controls {
     position: absolute;
     top: var(--padding-md);
-    left: var(--padding-md);
+    right: var(--padding-md);
     z-index: 1;
     display: flex;
     gap: var(--space-between-element);

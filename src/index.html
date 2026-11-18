@@ -23,6 +23,12 @@
                     <button class="menu-button" type="button" aria-haspopup="menu" aria-expanded="false">File</button>
                     <ul class="submenu" role="menu" hidden>
                         <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-action="new-tab">
+                                <span>New tab</span>
+                                <span class="submenu-shortcut">Ctrl+T</span>
+                            </button>
+                        </li>
+                        <li role="none">
                             <button class="submenu-button" type="button" role="menuitem" data-action="import-skin">
                                 <span>Import skin…</span>
                                 <span class="submenu-shortcut">Ctrl+O</span>
@@ -55,16 +61,18 @@
         </nav>
 
         <nav class="tabs">
-            <ul class="tabs-list">
-                <li class="tab-item active">
-                    <button class="tab-button" type="button">
-                        <img class="tab-icon" src="../assets/skin-icon.svg" alt="">
-                        <span class="tab-title">Minecraft Skin</span>
+            <ul class="tabs-list" role="tablist"></ul>
+            <button class="tab-add" type="button" aria-label="New tab" title="New tab">+</button>
+
+            <template id="tab-item-template">
+                <li class="tab-item">
+                    <button class="tab-button" type="button" role="tab" aria-selected="false">
+                        <canvas class="tab-icon is-empty" width="8" height="8"></canvas>
+                        <span class="tab-title"></span>
                     </button>
-                    <button class="tab-close" type="button" aria-label="Close">&times;</button>
+                    <button class="tab-close" type="button" aria-label="Close tab" title="Close tab">&times;</button>
                 </li>
-            </ul>
-            <button class="tab-add" type="button" aria-label="New skin">+</button>
+            </template>
         </nav>
 
         <nav class="toolbar">
