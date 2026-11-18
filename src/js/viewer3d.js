@@ -1,0 +1,228 @@
+// Vue 3D : affiche le skin sélectionné sur un modèle de joueur Minecraft.
+// Écoute l'événement "skin:selected" envoyé par renderer.js.
+import * as THREE from '../../node_modules/three/build/three.module.js'
+
+const canvas = document.querySelector('.view-3d .skin-canvas')
+const container = canvas.parentElement
+
+/* =========================================================
+   Scène, caméra, lumières
+   ========================================================= */
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+renderer.setPixelRatio(window.devicePixelRatio)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 1000)
+
+scene.add(new THREE.AmbientLight(0xffffff, 2.2))
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.4)
+keyLight.position.set(30, 50, 60)
+scene.add(keyLight)
+
+/* =========================================================
+   Caméra orbitale : glisser = tourner, clic droit / milieu = déplacer,
+   molette = zoom, double-clic = recentrer
+   ========================================================= */
+
+const DEFAULT_VIEW = { azimuth: Math.PI / 6, polar: Math.PI / 2.15, distance: 70, target: new THREE.Vector3(0, 16, 0) }
+const view = { ...DEFAULT_VIEW, target: DEFAULT_VIEW.target.clone() }
+
+const updateCamera = () => {
+    const sinPolar = Math.sin(view.polar)
+    camera.position.set(
+        view.target.x + view.distance * sinPolar * Math.sin(view.azimuth),
+        view.target.y + view.distance * Math.cos(view.polar),
+        view.target.z + view.distance * sinPolar * Math.cos(view.azimuth)
+    )
+    camera.lookAt(view.target)
+    requestRender()
+}
+
+let drag = null
+
+canvas.addEventListener('pointerdown', (event) => {
+    drag = { mode: event.button === 0 ? 'rotate' : 'pan', x: event.clientX, y: event.clientY }
+    canvas.setPointerCapture(event.pointerId)
+})
+
+canvas.addEventListener('pointermove', (event) => {
+    if (!drag) return
+    const dx = event.clientX - drag.x
+    const dy = event.clientY - drag.y
+    drag.x = event.clientX
+    drag.y = event.clientY
+
+    if (drag.mode === 'rotate') {
+        view.azimuth -= dx * 0.01
+        view.polar = THREE.MathUtils.clamp(view.polar - dy * 0.01, 0.05, Math.PI - 0.05)
+    } else {
+        // Déplacement dans le plan de l'écran, proportionnel à la distance
+        const scale = view.distance / canvas.clientHeight
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0)
+        const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1)
+        view.target.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale)
+    }
+    updateCamera()
+})
+
+const endDrag = () => { drag = null }
+canvas.addEventListener('pointerup', endDrag)
+canvas.addEventListener('pointercancel', endDrag)
+canvas.addEventListener('contextmenu', (event) => event.preventDefault())
+
+canvas.addEventListener('wheel', (event) => {
+    event.preventDefault()
+    view.distance = THREE.MathUtils.clamp(view.distance * Math.exp(event.deltaY * 0.001), 20, 200)
+    updateCamera()
+}, { passive: false })
+
+canvas.addEventListener('dblclick', () => {
+    Object.assign(view, DEFAULT_VIEW, { target: DEFAULT_VIEW.target.clone() })
+    updateCamera()
+})
+
+/* =========================================================
+   Modèle du joueur
+   ========================================================= */
+
+// Format de skin Minecraft : chaque partie est un pavé dont la texture est dépliée
+// à partir du coin (u, v) : [dessus][dessous] sur la 1re ligne,
+// puis [droite][devant][gauche][arrière] sur la 2e.
+const createPart = (size, uv, inflate, material, texSize) => {
+    const [w, h, d] = size
+    const geometry = new THREE.BoxGeometry(w + inflate * 2, h + inflate * 2, d + inflate * 2)
+    const [u, v] = uv
+    const faces = {
+        top:    [u + d, v, w, d],
+        bottom: [u + d + w, v, w, d],
+        right:  [u, v + d, d, h],
+        front:  [u + d, v + d, w, h],
+        left:   [u + d + w, v + d, d, h],
+        back:   [u + d + w + d, v + d, w, h]
+    }
+    // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z (4 sommets chacune).
+    // Le personnage regarde vers +z, donc son côté droit est en -x.
+    const faceOrder = ['left', 'right', 'top', 'bottom', 'front', 'back']
+    const { width: W, height: H, depth: D } = geometry.parameters
+    const pos = geometry.attributes.position
+    const uvAttr = geometry.attributes.uv
+
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+        const face = faceOrder[Math.floor(i / 4)]
+        let s, t // s : gauche → droite, t : haut → bas, vus depuis l'extérieur
+        switch (face) {
+            case 'front':  s = x / W + 0.5;  t = 0.5 - y / H; break
+            case 'back':   s = 0.5 - x / W;  t = 0.5 - y / H; break
+            case 'right':  s = z / D + 0.5;  t = 0.5 - y / H; break
+            case 'left':   s = 0.5 - z / D;  t = 0.5 - y / H; break
+            case 'top':    s = x / W + 0.5;  t = z / D + 0.5; break
+            case 'bottom': s = x / W + 0.5;  t = 0.5 - z / D; break
+        }
+        const [fx, fy, fw, fh] = faces[face]
+        uvAttr.setXY(i, (fx + s * fw) / texSize.w, 1 - (fy + t * fh) / texSize.h)
+    }
+    return new THREE.Mesh(geometry, material)
+}
+
+// Bras fins (modèle "Alex") : les colonnes 54-55 du bras droit sont vides
+const isSlimSkin = (texture) => {
+    if (texture.height !== texture.width) return false
+    const scale = texture.width / 64
+    const data = texture.getContext('2d').getImageData(54 * scale, 20 * scale, 2 * scale, 12 * scale).data
+    for (let i = 3; i < data.length; i += 4) if (data[i] !== 0) return false
+    return true
+}
+
+const buildPlayer = (skin) => {
+    const texture = new THREE.CanvasTexture(skin.texture)
+    texture.magFilter = THREE.NearestFilter
+    texture.minFilter = THREE.NearestFilter
+    texture.generateMipmaps = false
+    texture.colorSpace = THREE.SRGBColorSpace
+
+    const baseMaterial = new THREE.MeshLambertMaterial({ map: texture })
+    const overlayMaterial = new THREE.MeshLambertMaterial({
+        map: texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide
+    })
+
+    // Les coordonnées de texture sont exprimées pour un skin 64x64 / 64x32
+    const texSize = { w: 64, h: skin.height === skin.width ? 64 : 32 }
+    const legacy = texSize.h === 32
+    const armW = isSlimSkin(skin.texture) ? 3 : 4
+
+    // [nom, taille, position, uv base, uv couche extérieure]
+    const parts = [
+        ['head',     [8, 8, 8],     [0, 28, 0],                [0, 0],   [32, 0]],
+        ['body',     [8, 12, 4],    [0, 18, 0],                [16, 16], legacy ? null : [16, 32]],
+        ['rightArm', [armW, 12, 4], [-(4 + armW / 2), 18, 0],  [40, 16], legacy ? null : [40, 32]],
+        ['leftArm',  [armW, 12, 4], [4 + armW / 2, 18, 0],     legacy ? [40, 16] : [32, 48], legacy ? null : [48, 48]],
+        ['rightLeg', [4, 12, 4],    [-2, 6, 0],                [0, 16],  legacy ? null : [0, 32]],
+        ['leftLeg',  [4, 12, 4],    [2, 6, 0],                 legacy ? [0, 16] : [16, 48], legacy ? null : [0, 48]]
+    ]
+
+    const player = new THREE.Group()
+    for (const [name, size, position, baseUv, overlayUv] of parts) {
+        const part = new THREE.Group()
+        part.name = name
+        part.position.set(...position)
+        part.add(createPart(size, baseUv, 0, baseMaterial, texSize))
+        if (overlayUv) {
+            const overlay = createPart(size, overlayUv, name === 'head' ? 0.5 : 0.25, overlayMaterial, texSize)
+            overlay.name = `${name}Overlay`
+            part.add(overlay)
+        }
+        player.add(part)
+    }
+    player.userData.dispose = () => {
+        player.traverse((obj) => obj.geometry?.dispose())
+        baseMaterial.dispose()
+        overlayMaterial.dispose()
+        texture.dispose()
+    }
+    return player
+}
+
+let player = null
+
+const showSkin = (skin) => {
+    if (player) {
+        scene.remove(player)
+        player.userData.dispose()
+        player = null
+    }
+    if (skin) {
+        player = buildPlayer(skin)
+        scene.add(player)
+    }
+    requestRender()
+}
+
+/* =========================================================
+   Rendu à la demande + redimensionnement
+   ========================================================= */
+
+let renderQueued = false
+function requestRender () {
+    if (renderQueued) return
+    renderQueued = true
+    requestAnimationFrame(() => {
+        renderQueued = false
+        renderer.render(scene, camera)
+    })
+}
+
+new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = container
+    if (!w || !h) return
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    requestRender()
+}).observe(container)
+
+document.addEventListener('skin:selected', (event) => showSkin(event.detail))
+
+updateCamera()

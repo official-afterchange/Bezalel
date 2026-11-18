@@ -96,6 +96,9 @@ const selectSkin = (id) => {
         item.classList.toggle('active', Number(item.dataset.skinId) === id)
     })
     renderView2d()
+    // Prévient les autres vues (vue 3D) du skin à afficher
+    const skin = skins.find((s) => s.id === id) ?? null
+    document.dispatchEvent(new CustomEvent('skin:selected', { detail: skin }))
 }
 
 // Miniature : face avant de la tête (8x8) + couche du chapeau par-dessus
