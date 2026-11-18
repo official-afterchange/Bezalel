@@ -47,23 +47,41 @@
 
     /* ---------- Pipette : prend une couleur n'importe où à l'écran ---------- */
 
+    // Pipette de l'app : capture des écrans + loupe visible partout (voir eyedropper.html).
+    // Si la capture est impossible, on se rabat sur la pipette de Chromium (loupe limitée à la fenêtre).
+    const pickWithOverlay = async () => {
+        if (!window.screenPicker) return { error: 'unavailable' }
+        try {
+            return await window.screenPicker.pick()
+        } catch {
+            return { error: 'capture-failed' }
+        }
+    }
+
+    const pickWithChromium = async () => {
+        if (!('EyeDropper' in window)) {
+            alert('The screen eyedropper is not available on this system.')
+            return null
+        }
+        try {
+            return (await new EyeDropper().open()).sRGBHex
+        } catch {
+            return null // Échap ou annulation
+        }
+    }
+
     let picking = false
     const pickScreenColor = async () => {
         if (picking) return
-        if (!('EyeDropper' in window)) {
-            alert('The screen eyedropper is not available on this system.')
-            return
-        }
         picking = true
         const previous = current
         current = 'eyedropper'
         render()
         try {
-            const { sRGBHex } = await new EyeDropper().open()
-            const rgb = window.bezalelColor.parse(sRGBHex)
+            const result = await pickWithOverlay()
+            const hex = result.error ? await pickWithChromium() : result.hex
+            const rgb = hex && window.bezalelColor.parse(hex)
             if (rgb) window.bezalelColor.set(rgb)
-        } catch {
-            // Échap ou annulation : rien à faire
         } finally {
             picking = false
             current = previous

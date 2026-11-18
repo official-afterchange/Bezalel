@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+    <title>Bezalel — Pick a color</title>
+    <link rel="stylesheet" href="./css/variables.css">
+    <link rel="stylesheet" href="./css/eyedropper.css">
+    <script src="./js/eyedropper-overlay.js" defer></script>
+</head>
+<body>
+    <!-- Capture de l'écran, affichée telle quelle sous la loupe -->
+    <canvas class="screen-capture"></canvas>
+
+    <div class="loupe" hidden>
+        <canvas class="loupe-canvas"></canvas>
+        <div class="loupe-info">
+            <span class="loupe-swatch"></span>
+            <span class="loupe-hex"></span>
+        </div>
+    </div>
+
+    <p class="picker-hint">Click to pick a color · Esc to cancel</p>
+</body>
+</html>

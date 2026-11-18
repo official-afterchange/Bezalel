@@ -22,6 +22,11 @@ contextBridge.exposeInMainWorld('recentProjects', {
     open: (filePath) => ipcRenderer.invoke('recent:open', filePath)
 })
 
+contextBridge.exposeInMainWorld('screenPicker', {
+    // → { hex: '#RRGGBB' | null } ou { error: 'capture-failed' }
+    pick: () => ipcRenderer.invoke('eyedropper:pick')
+})
+
 contextBridge.exposeInMainWorld('appPalettes', {
     load: () => ipcRenderer.invoke('palettes:load'),
     save: (palettes) => ipcRenderer.invoke('palettes:save', palettes)

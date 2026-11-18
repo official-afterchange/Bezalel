@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, Menu, screen, desktopCapturer } = require("electron");
 const path = require("node:path")
 const fs = require("node:fs/promises")
 
@@ -46,6 +46,106 @@ ipcMain.on('window:toggle-maximize', (event) => {
 ipcMain.on('window:close', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.close()
 })
+
+/* =========================================================
+   Pipette d'écran : capture chaque écran puis affiche par-dessus une fenêtre
+   plein écran avec la capture et une loupe. Le clic renvoie la couleur du pixel.
+   (La pipette de Chromium ne montre sa loupe qu'à l'intérieur de la fenêtre.)
+   ========================================================= */
+
+let pickerSession = null
+
+const closePicker = (hex) => {
+    if (!pickerSession) return
+    const { windows, resolve } = pickerSession
+    pickerSession = null
+    windows.forEach((win) => { if (!win.isDestroyed()) win.destroy() })
+    resolve(typeof hex === 'string' && /^#[0-9A-F]{6}$/i.test(hex) ? hex.toUpperCase() : null)
+}
+
+ipcMain.handle('eyedropper:pick', async () => {
+    if (pickerSession) return { hex: null }
+    const displays = screen.getAllDisplays()
+
+    // Une capture par écran, à sa résolution réelle (pixels physiques)
+    const maxSize = displays.reduce((size, d) => ({
+        width: Math.max(size.width, Math.round(d.bounds.width * d.scaleFactor)),
+        height: Math.max(size.height, Math.round(d.bounds.height * d.scaleFactor))
+    }), { width: 0, height: 0 })
+    let sources
+    try {
+        sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: maxSize })
+    } catch {
+        return { error: 'capture-failed' }
+    }
+    const captures = displays.map((display, index) => {
+        const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[index]
+        return { display, image: source?.thumbnail }
+    })
+    if (captures.some(({ image }) => !image || image.isEmpty())) return { error: 'capture-failed' }
+
+    return new Promise((resolve) => {
+        const windows = []
+        pickerSession = { windows, resolve: (hex) => resolve({ hex }) }
+        let ready = 0
+
+        for (const { display, image } of captures) {
+            const { x, y, width, height } = display.bounds
+            const win = new BrowserWindow({
+                x, y, width, height,
+                frame: false,
+                resizable: false,
+                movable: false,
+                minimizable: false,
+                maximizable: false,
+                fullscreenable: false,
+                skipTaskbar: true,
+                hasShadow: false,
+                enableLargerThanScreen: true,
+                show: false,
+                backgroundColor: '#000000',
+                webPreferences: {
+                    preload: path.join(__dirname, 'eyedropper-preload.js'),
+                    contextIsolation: true,
+                    nodeIntegration: false
+                }
+            })
+            win.setAlwaysOnTop(true, 'screen-saver')
+            win.setBounds(display.bounds) // corrige la taille sur les écrans à échelle différente
+            windows.push(win)
+
+            win.loadFile(path.join(__dirname, 'src', 'eyedropper.html'))
+            win.webContents.once('did-finish-load', () => {
+                // Position du curseur dans cet écran, pour afficher la loupe tout de suite
+                const cursor = screen.getCursorScreenPoint()
+                const inside = cursor.x >= x && cursor.y >= y && cursor.x < x + width && cursor.y < y + height
+                win.webContents.send('eyedropper:init', {
+                    png: image.toPNG(),
+                    scaleX: image.getSize().width / width,
+                    scaleY: image.getSize().height / height,
+                    cursor: inside ? { x: cursor.x - x, y: cursor.y - y } : null
+                })
+            })
+            // Fenêtre fermée autrement (Alt+F4...) : on annule
+            win.on('closed', () => closePicker(null))
+        }
+
+        // Toutes les captures sont dessinées : on affiche les fenêtres d'un coup
+        ipcMain.removeAllListeners('eyedropper:ready')
+        ipcMain.on('eyedropper:ready', () => {
+            ready++
+            if (ready < windows.length || !pickerSession) return
+            const cursor = screen.getCursorScreenPoint()
+            const under = screen.getDisplayNearestPoint(cursor)
+            windows.forEach((win, i) => {
+                win.showInactive()
+                if (captures[i].display.id === under.id) win.focus()
+            })
+        })
+    })
+})
+
+ipcMain.on('eyedropper:result', (_event, hex) => closePicker(hex))
 
 // Fichiers .bzl que l'utilisateur a choisis lui-même (ouverts ou enregistrés).
 // L'interface ne peut réenregistrer sans dialogue que vers l'un de ces chemins.
