@@ -43,7 +43,10 @@ jobs:
       # Lance la vraie app : Linux n'a pas d'écran, on lui en donne un virtuel
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run -a npm run test:smoke
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          xvfb-run -a npm run test:smoke
 
       - name: Smoke test
         if: runner.os != 'Linux'
