@@ -14,6 +14,19 @@ contextBridge.exposeInMainWorld('skinFiles', {
     export: (options) => ipcRenderer.invoke('skin:export', options)
 })
 
+contextBridge.exposeInMainWorld('recentProjects', {
+    list: () => ipcRenderer.invoke('recent:list'),
+    add: (entry) => ipcRenderer.invoke('recent:add', entry),
+    remove: (filePath) => ipcRenderer.invoke('recent:remove', filePath),
+    // → { name, path, data: Uint8Array }
+    open: (filePath) => ipcRenderer.invoke('recent:open', filePath)
+})
+
+contextBridge.exposeInMainWorld('appPalettes', {
+    load: () => ipcRenderer.invoke('palettes:load'),
+    save: (palettes) => ipcRenderer.invoke('palettes:save', palettes)
+})
+
 contextBridge.exposeInMainWorld('projectFiles', {
     // options : { filePath, defaultName, content, saveAs } → { filePath, name } ou null si annulé
     save: (options) => ipcRenderer.invoke('project:save', options)

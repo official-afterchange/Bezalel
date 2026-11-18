@@ -9,6 +9,7 @@
     const overlayCtx = overlay.getContext('2d')
 
     const WAND_TOLERANCE = 32  // écart max par canal pour la baguette magique
+    const GRADIENT_RANGE = 30  // dégradé : de (luminosité - 30 %) au départ à (luminosité + 30 %) à l'arrivée
     const HISTORY_LIMIT = 50   // nombre d'étapes d'annulation gardées par skin
     const OVERLAY_SCALE = 8    // résolution de l'affichage de la sélection (8 px par pixel de skin)
 
@@ -135,6 +136,50 @@
         notifyEdited(skin)
     }
 
+    /* =========================================================
+       Dégradé : du plus foncé (là où on appuie) au plus clair (là où on relâche),
+       à partir de la couleur courante. S'applique à la sélection, ou sinon à la zone
+       de même couleur sous le point de départ (comme le remplissage).
+       ========================================================= */
+
+    const gradientShades = () => {
+        const { r, g, b } = window.bezalelColor.get()
+        const { h, s, l } = window.bezalelColor.rgbToHsl({ r, g, b })
+        const clamp = (n) => Math.min(100, Math.max(0, n))
+        return { h, s, dark: clamp(l - GRADIENT_RANGE), light: clamp(l + GRADIENT_RANGE) }
+    }
+
+    const gradientRegion = (x, y, bounds, data) => {
+        if (selection) {
+            const region = []
+            selection.mask.forEach((selected, index) => {
+                if (selected && inBounds(index % skin.width, Math.floor(index / skin.width), bounds)) region.push(index)
+            })
+            return region
+        }
+        const target = colorAt(data, skin.width, x, y)
+        return floodRegion(x, y, bounds, (px, py) => sameColor(colorAt(data, skin.width, px, py), target))
+    }
+
+    // Recalcule le dégradé depuis l'image de départ (aperçu en direct pendant le glisser)
+    const applyGradient = () => {
+        const { base, region, start, end, shades } = stroke
+        const image = new ImageData(new Uint8ClampedArray(base.data), skin.width, skin.height)
+        const dx = end.x - start.x, dy = end.y - start.y
+        const length2 = dx * dx + dy * dy
+        for (const index of region) {
+            const px = index % skin.width, py = Math.floor(index / skin.width)
+            // Position du pixel le long du trait départ → arrivée (0 = départ, 1 = arrivée)
+            const t = length2 ? Math.min(1, Math.max(0, ((px - start.x) * dx + (py - start.y) * dy) / length2)) : 0
+            const { r, g, b } = window.bezalelColor.hslToRgb({
+                h: shades.h, s: shades.s, l: shades.dark + (shades.light - shades.dark) * t
+            })
+            image.data.set([r, g, b, 255], index * 4)
+        }
+        writePixels(skin, image)
+        notifyEdited(skin)
+    }
+
     const setSelection = (mask) => {
         selection = mask && mask.some((v) => v) ? { mask } : null
         drawSelection()
@@ -249,6 +294,16 @@
             fill(x, y, bounds)
             return true
         }
+        if (current === 'gradient') {
+            if (!editable(x, y)) return true
+            const base = readPixels(skin)
+            const region = gradientRegion(x, y, bounds, base.data)
+            if (!region.length) return true
+            pushUndo(skin)
+            stroke = { kind: 'gradient', base, region, start: { x, y }, end: { x, y }, shades: gradientShades() }
+            applyGradient()
+            return true
+        }
         if (current === 'select-wand') {
             setSelection(selectWand(x, y, bounds))
             return true
@@ -282,6 +337,10 @@
             stroke.last = { x, y, bounds }
             writePixels(skin, stroke.image)
             notifyEdited(skin)
+        } else if (stroke.kind === 'gradient' && x !== null) {
+            // L'arrivée peut sortir de la zone : seule la direction compte
+            stroke.end = { x, y }
+            applyGradient()
         } else if (stroke.kind === 'select-rect' && x !== null) {
             const cx = Math.min(Math.max(x, 0), skin.width - 1)
             const cy = Math.min(Math.max(y, 0), skin.height - 1)
@@ -328,7 +387,8 @@
 
     view2d.addEventListener('pointermove', (event) => {
         if (!stroke) return
-        const pixel = pixelFromEvent(event, stroke.kind === 'select-rect')
+        // Sélection rectangle et dégradé suivent le pointeur même hors de la texture
+        const pixel = pixelFromEvent(event, stroke.kind === 'select-rect' || stroke.kind === 'gradient')
         pointerMove(pixel?.x ?? null, pixel?.y ?? null)
     })
 

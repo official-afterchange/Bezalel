@@ -156,7 +156,9 @@
         get: () => ({ ...getRgb(), hex: toHex(getRgb()) }),
         set: setRgb,
         parse: parseAnyColor,
-        toHex
+        toHex,
+        rgbToHsl,
+        hslToRgb
     }
 
     /* =========================================================
@@ -255,50 +257,89 @@
     })
 
     /* =========================================================
-       Palettes : créées par l'utilisateur, gardées entre les sessions
+       Palettes
+       - globales : enregistrées dans les données de l'app, communes à tous les onglets
+       - d'onglet : propres à l'onglet actif, enregistrées dans son fichier .bzl
        ========================================================= */
 
-    const STORAGE_KEY = 'bezalel.palettes'
+    const LEGACY_STORAGE_KEY = 'bezalel.palettes' // ancienne version (avant les palettes globales)
     const DEFAULT_PALETTES = [
         { name: 'Skin Tones', colors: ['#FFD8B5', '#F1C27D', '#E0AC69', '#C68642', '#8D5524', '#5C3818'] }
     ]
 
-    const loadPalettes = () => {
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-            if (Array.isArray(saved)) {
-                return saved.filter((p) => typeof p?.name === 'string' && Array.isArray(p.colors))
-                    .map((p) => ({ name: p.name, colors: p.colors.filter((c) => parseHex(c)) }))
-            }
-        } catch {}
-        return structuredClone(DEFAULT_PALETTES)
+    const cleanPalettes = (list) => (Array.isArray(list) ? list : [])
+        .filter((p) => typeof p?.name === 'string' && Array.isArray(p.colors))
+        .map((p) => ({ name: p.name, colors: p.colors.filter((c) => parseHex(c)).map((c) => c.toUpperCase()) }))
+
+    let globalPalettes = []
+    let workspace = window.bezalelApp?.activeWorkspace ?? null
+    const tabPalettes = () => (workspace && !workspace.isHome ? workspace.palettes : null)
+
+    const saveGlobal = () => window.appPalettes?.save(globalPalettes).catch(() => {})
+    const tabChanged = () => document.dispatchEvent(new CustomEvent('palettes:tab-changed'))
+    const saveScope = (scope) => (scope === 'global' ? saveGlobal() : tabChanged())
+
+    const loadGlobalPalettes = async () => {
+        let saved = null
+        try { saved = await window.appPalettes?.load() } catch {}
+        if (Array.isArray(saved)) return cleanPalettes(saved)
+
+        // Premier lancement : reprend les palettes de l'ancienne version si elles existent
+        let legacy = null
+        try { legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) } catch {}
+        const initial = Array.isArray(legacy) ? cleanPalettes(legacy) : structuredClone(DEFAULT_PALETTES)
+        globalPalettes = initial
+        await saveGlobal()
+        return initial
     }
 
-    const palettes = loadPalettes()
-
-    const savePalettes = () => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(palettes))
-        } catch {}
-    }
+    // Palettes affichées : globales puis celles de l'onglet, chacune avec sa liste d'origine
+    let entries = []
 
     const renderPalettes = () => {
-        paletteList.replaceChildren(...palettes.map((palette, index) => {
+        entries = [
+            ...globalPalettes.map((palette) => ({ palette, scope: 'global', list: globalPalettes })),
+            ...(tabPalettes() ?? []).map((palette) => ({ palette, scope: 'tab', list: tabPalettes() }))
+        ]
+
+        paletteList.replaceChildren(...entries.map((entry, index) => {
+            const { palette, scope, list } = entry
             const group = paletteTemplate.content.firstElementChild.cloneNode(true)
             const title = group.querySelector('.palette-title')
             const grid = group.querySelector('.palette-grid')
+            const globalToggle = group.querySelector('.palette-global-toggle')
+            group.classList.toggle('is-global', scope === 'global')
             title.textContent = palette.name
+
+            const isGlobal = scope === 'global'
+            globalToggle.setAttribute('aria-pressed', String(isGlobal))
+            globalToggle.title = isGlobal
+                ? 'Global palette (shared by all tabs) — click to keep it in this tab only'
+                : 'Tab palette (saved with this tab) — click to make it global'
+            globalToggle.setAttribute('aria-label', isGlobal ? 'Make tab palette' : 'Make global palette')
+            // Pas d'onglet ouvert (accueil) : une palette globale ne peut pas devenir une palette d'onglet
+            globalToggle.disabled = isGlobal && !tabPalettes()
+
+            globalToggle.addEventListener('click', () => {
+                const target = isGlobal ? tabPalettes() : globalPalettes
+                if (!target) return
+                list.splice(list.indexOf(palette), 1)
+                target.push(palette)
+                saveGlobal()
+                tabChanged()
+                renderPalettes()
+            })
 
             title.addEventListener('dblclick', () => renamePalette(index))
             group.querySelector('.palette-add-color').addEventListener('click', () => {
                 palette.colors.push(toHex(getRgb()))
-                savePalettes()
+                saveScope(scope)
                 renderPalettes()
             })
             group.querySelector('.palette-delete').addEventListener('click', () => {
                 if (palette.colors.length && !confirm(`Delete the palette "${palette.name}"?`)) return
-                palettes.splice(index, 1)
-                savePalettes()
+                list.splice(list.indexOf(palette), 1)
+                saveScope(scope)
                 renderPalettes()
             })
 
@@ -313,32 +354,47 @@
                 button.addEventListener('contextmenu', (event) => {
                     event.preventDefault()
                     palette.colors.splice(colorIndex, 1)
-                    savePalettes()
+                    saveScope(scope)
                     renderPalettes()
                 })
                 grid.append(button)
             })
             return group
         }))
+        newPaletteButton.disabled = !tabPalettes()
     }
 
     const renamePalette = (index) => {
+        const entry = entries[index]
         const title = paletteList.querySelectorAll('.palette-title')[index]
-        editInline(title, palettes[index].name, (text) => {
+        if (!entry || !title) return
+        editInline(title, entry.palette.name, (text) => {
             const name = text.trim()
             if (!name) return false
-            palettes[index].name = name.slice(0, 40)
-            savePalettes()
+            entry.palette.name = name.slice(0, 40)
+            saveScope(entry.scope)
         }, () => renderPalettes())
     }
 
+    // Une nouvelle palette appartient à l'onglet actif (le bouton globe la rend globale)
     newPaletteButton.addEventListener('click', () => {
-        palettes.push({ name: `Palette ${palettes.length + 1}`, colors: [] })
-        savePalettes()
+        const list = tabPalettes()
+        if (!list) return
+        list.push({ name: `Palette ${globalPalettes.length + list.length + 1}`, colors: [] })
+        tabChanged()
         renderPalettes()
-        renamePalette(palettes.length - 1)
+        renamePalette(entries.length - 1)
+    })
+
+    document.addEventListener('workspace:activated', (event) => {
+        workspace = event.detail
+        renderPalettes()
     })
 
     renderPalettes()
     render()
+    loadGlobalPalettes().then((loaded) => {
+        globalPalettes = loaded
+        renderPalettes()
+    })
 })()

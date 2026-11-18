@@ -6,6 +6,7 @@
         'fill':         { label: 'Fill',              key: 'g' },
         'eraser':       { label: 'Eraser',            key: 'e' },
         'eyedropper':   { label: 'Eyedropper',        key: 'i' },
+        'gradient':     { label: 'Gradient',          key: 'shift+g' },
         'select-rect':  { label: 'Rectangle select',  key: 'm',      selection: true },
         'select-wand':  { label: 'Magic wand',        key: 'w',      selection: true },
         'select-color': { label: 'Same color select', key: 'shift+w', selection: true }

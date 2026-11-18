@@ -98,6 +98,7 @@ const drawHead = (canvas, skin) => {
 
 // L'icône de l'onglet montre la tête du skin sélectionné dans cet onglet
 const updateTabIcon = (workspace) => {
+    if (workspace.isHome) return
     const icon = workspace.tabElement.querySelector('.tab-icon')
     const skin = getSelectedSkin(workspace)
     drawHead(icon, skin)
@@ -112,13 +113,15 @@ const updateTabState = (workspace) => {
     const { tabElement } = workspace
     tabElement.classList.toggle('is-dirty', workspace.dirty)
     tabElement.querySelector('.tab-title').textContent = workspace.title
-    tabElement.querySelector('.tab-button').title = workspace.filePath ?? `${workspace.title} (not saved)`
-    tabElement.querySelector('.tab-dirty-dot').title = workspace.dirty ? 'Unsaved changes' : ''
+    if (!workspace.isHome) {
+        tabElement.querySelector('.tab-button').title = workspace.filePath ?? `${workspace.title} (not saved)`
+        tabElement.querySelector('.tab-dirty-dot').title = workspace.dirty ? 'Unsaved changes' : ''
+    }
 
     if (workspace === activeWorkspace) {
-        documentTitle.textContent = workspace.title
+        documentTitle.textContent = workspace.isHome ? 'Bezalel' : workspace.title
         documentSaveDot.hidden = !workspace.dirty
-        document.title = `${workspace.dirty ? '• ' : ''}${workspace.title} — Bezalel`
+        document.title = workspace.isHome ? 'Bezalel' : `${workspace.dirty ? '• ' : ''}${workspace.title} — Bezalel`
     }
 }
 
@@ -128,7 +131,7 @@ const markDirty = (workspace) => {
     updateTabState(workspace)
 }
 
-// options : { title, skins, selectedSkinId, filePath, dirty } (onglet vide par défaut)
+// options : { title, skins, selectedSkinId, palettes, filePath, dirty } (onglet vide par défaut)
 const createWorkspace = (options = {}) => {
     const id = nextWorkspaceId++
     const tabElement = tabItemTemplate.content.firstElementChild.cloneNode(true)
@@ -137,6 +140,8 @@ const createWorkspace = (options = {}) => {
         title: options.title ?? (id === 1 ? 'Minecraft Skin' : `Minecraft Skin ${id}`),
         skins: options.skins ?? [],
         selectedSkinId: options.selectedSkinId ?? null,
+        // Palettes propres à cet onglet (enregistrées dans son .bzl)
+        palettes: options.palettes ?? [],
         filePath: options.filePath ?? null,
         // Un nouvel onglet n'est pas encore enregistré
         dirty: options.dirty ?? true,
@@ -167,14 +172,19 @@ const activateWorkspace = (workspace) => {
         ws.tabElement.classList.toggle('active', isActive)
         ws.tabElement.querySelector('.tab-button').setAttribute('aria-selected', String(isActive))
     })
+    document.body.classList.toggle('is-home', Boolean(workspace.isHome))
+    homeView.hidden = !workspace.isHome
     updateTabState(workspace)
     renderSkinList()
     showSelectedSkin()
+    if (workspace.isHome) renderHome()
+    // Prévient les palettes (et autres) que l'onglet affiché a changé
+    document.dispatchEvent(new CustomEvent('workspace:activated', { detail: workspace }))
 }
 
 const closeWorkspace = (workspace) => {
     const index = workspaces.indexOf(workspace)
-    if (index === -1) return
+    if (index === -1 || workspace.isHome) return // l'accueil ne se ferme pas
     // Évite de perdre des skins non enregistrés par un clic malheureux
     if (workspace.dirty && workspace.skins.length > 0 &&
         !confirm(`"${workspace.title}" has unsaved changes. Close it anyway?`)) return
@@ -182,12 +192,122 @@ const closeWorkspace = (workspace) => {
     workspaces.splice(index, 1)
     workspace.tabElement.remove()
 
-    // Il reste toujours au moins un onglet
-    if (workspaces.length === 0) {
-        createWorkspace()
-    } else if (workspace === activeWorkspace) {
+    // Onglet voisin, ou l'accueil (toujours en 1re position) quand il n'en reste plus
+    if (workspace === activeWorkspace) {
         activateWorkspace(workspaces[index] ?? workspaces[index - 1])
     }
+}
+
+/* =========================================================
+   Accueil : premier onglet, impossible à fermer, avec les projets récents
+   ========================================================= */
+
+const homeView = document.querySelector('.home-view')
+const recentList = document.querySelector('.recent-list')
+const recentEmpty = document.querySelector('.recent-empty')
+const recentItemTemplate = document.querySelector('#recent-item-template')
+
+const createHome = () => {
+    const tabElement = tabItemTemplate.content.firstElementChild.cloneNode(true)
+    const home = {
+        id: 0, isHome: true, title: 'Home', skins: [], selectedSkinId: null,
+        palettes: [], filePath: null, dirty: false, revision: 0, tabElement
+    }
+    tabElement.classList.add('tab-home')
+    tabElement.dataset.workspaceId = 0
+    // Pas de croix ni de rond "non enregistré" ; icône maison
+    tabElement.querySelector('.tab-close').remove()
+    tabElement.querySelector('.tab-dirty-dot').remove()
+    const icon = document.createElement('span')
+    icon.className = 'tab-home-icon'
+    icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3L12 3z"/></svg>'
+    tabElement.querySelector('.tab-icon').replaceWith(icon)
+    tabElement.querySelector('.tab-button').title = 'Home'
+    tabElement.querySelector('.tab-button').addEventListener('click', () => activateWorkspace(home))
+
+    workspaces.unshift(home)
+    tabsList.prepend(tabElement)
+    return home
+}
+
+// Dessine la miniature (tête 8x8 en PNG base64) d'un projet récent
+const drawRecentThumb = async (canvas, base64) => {
+    if (!base64) return
+    try {
+        const bitmap = await createImageBitmap(new Blob([base64ToBytes(base64)], { type: 'image/png' }))
+        const ctx = canvas.getContext('2d')
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(bitmap, 0, 0, 8, 8)
+        bitmap.close()
+    } catch {}
+}
+
+const formatDate = (iso) => {
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ''
+    const today = new Date()
+    const sameDay = date.toDateString() === today.toDateString()
+    return sameDay
+        ? `Today, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+        : date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+let homeRenderId = 0
+async function renderHome () {
+    if (!window.recentProjects) return
+    const renderId = ++homeRenderId
+    const recents = await window.recentProjects.list()
+    if (renderId !== homeRenderId) return // un rendu plus récent a été lancé entre-temps
+
+    recentList.replaceChildren(...recents.map((recent) => {
+        const item = recentItemTemplate.content.firstElementChild.cloneNode(true)
+        item.classList.toggle('is-missing', !recent.exists)
+        item.querySelector('.recent-name').textContent = recent.name
+        item.querySelector('.recent-path').textContent = recent.exists ? recent.filePath : `File not found — ${recent.filePath}`
+        item.querySelector('.recent-date').textContent = formatDate(recent.lastOpened)
+        item.querySelector('.recent-open').title = recent.filePath
+        drawRecentThumb(item.querySelector('.recent-thumb'), recent.thumbnail)
+        item.querySelector('.recent-open').addEventListener('click', () => openRecent(recent))
+        item.querySelector('.recent-remove').addEventListener('click', async () => {
+            await window.recentProjects.remove(recent.filePath)
+            renderHome()
+        })
+        return item
+    }))
+    recentEmpty.hidden = recents.length > 0
+}
+
+const openRecent = async (recent) => {
+    if (!recent.exists) {
+        alert(`"${recent.name}" can't be found anymore:\n${recent.filePath}`)
+        return
+    }
+    try {
+        await openProject(await window.recentProjects.open(recent.filePath))
+    } catch (error) {
+        alert(`"${recent.name}" could not be opened.\n\n${error.message}`)
+    }
+}
+
+// Miniature d'un onglet pour la liste des récents : tête du skin sélectionné, PNG 8x8 en base64
+const workspaceThumbnail = async (workspace) => {
+    const skin = getSelectedSkin(workspace) ?? workspace.skins[0]
+    if (!skin) return null
+    const canvas = document.createElement('canvas')
+    canvas.width = 8
+    canvas.height = 8
+    drawHead(canvas, skin)
+    return canvasToBase64(canvas)
+}
+
+const rememberRecent = async (workspace) => {
+    if (!window.recentProjects || !workspace.filePath) return
+    await window.recentProjects.add({
+        filePath: workspace.filePath,
+        name: workspace.title,
+        thumbnail: await workspaceThumbnail(workspace)
+    })
+    if (activeWorkspace?.isHome) renderHome()
 }
 
 /* =========================================================
@@ -293,7 +413,8 @@ const loadSkin = async ({ name, data }) => {
    ========================================================= */
 
 const PROJECT_FORMAT = 'bezalel'
-const PROJECT_VERSION = 1
+// v2 : ajoute les palettes propres à l'onglet (les fichiers v1 s'ouvrent toujours)
+const PROJECT_VERSION = 2
 
 const canvasToBase64 = async (canvas) => {
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -312,6 +433,8 @@ const serializeWorkspace = async (workspace) => JSON.stringify({
     version: PROJECT_VERSION,
     title: workspace.title,
     selectedSkin: workspace.skins.findIndex((s) => s.id === workspace.selectedSkinId),
+    // Palettes propres à l'onglet (les palettes globales sont dans les données de l'app)
+    palettes: workspace.palettes.map((p) => ({ name: p.name, colors: [...p.colors] })),
     skins: await Promise.all(workspace.skins.map(async (skin) => ({
         name: skin.name,
         width: skin.width,
@@ -324,6 +447,7 @@ const saveWorkspace = async ({ saveAs = false } = {}) => {
     closeMenu()
     if (!window.projectFiles) return
     const workspace = activeWorkspace
+    if (workspace.isHome) return // rien à enregistrer sur l'accueil
     const savedRevision = workspace.revision
 
     const result = await window.projectFiles.save({
@@ -339,6 +463,7 @@ const saveWorkspace = async ({ saveAs = false } = {}) => {
     // Si l'onglet a été modifié pendant l'écriture, le fichier n'est déjà plus à jour
     workspace.dirty = workspace.revision !== savedRevision
     updateTabState(workspace)
+    rememberRecent(workspace)
 }
 
 // Ouvre un .bzl dans un nouvel onglet (ou réutilise l'onglet actif s'il est vide et jamais enregistré)
@@ -366,20 +491,27 @@ const openProject = async (file) => {
     for (const entry of project.skins) {
         skins.push(await loadSkin({ name: entry.name, data: base64ToBytes(entry.png) }))
     }
+    // Version 1 : pas de palettes d'onglet
+    const palettes = (Array.isArray(project.palettes) ? project.palettes : [])
+        .filter((p) => typeof p?.name === 'string' && Array.isArray(p.colors))
+        .map((p) => ({ name: p.name.slice(0, 40), colors: p.colors.filter((c) => /^#[0-9a-f]{6}$/i.test(c)) }))
 
-    const emptyTab = activeWorkspace && activeWorkspace.skins.length === 0 && !activeWorkspace.filePath
+    const emptyTab = activeWorkspace && !activeWorkspace.isHome &&
+        activeWorkspace.skins.length === 0 && !activeWorkspace.filePath
         ? activeWorkspace
         : null
 
-    createWorkspace({
+    const workspace = createWorkspace({
         title: file.name.replace(/\.bzl$/i, ''),
         skins,
         selectedSkinId: skins[project.selectedSkin]?.id ?? skins[0]?.id ?? null,
+        palettes,
         filePath: file.path,
         dirty: false
     })
-    // Fermé après la création du nouvel onglet, sinon un onglet vide serait recréé
+    // Fermé après la création du nouvel onglet, pour ne pas basculer sur l'accueil entre-temps
     if (emptyTab) closeWorkspace(emptyTab)
+    rememberRecent(workspace)
 }
 
 const isProjectFile = (file) => /\.bzl$/i.test(file.name)
@@ -389,12 +521,16 @@ const importSkins = async () => {
     if (!window.skinFiles) return
 
     // Les skins vont dans l'onglet actif au moment de l'import, même si on change d'onglet entre-temps
-    const workspace = activeWorkspace
+    let workspace = activeWorkspace
     const files = await window.skinFiles.import()
     const errors = []
     let lastImported = null
 
-    for (const file of files.filter((f) => !isProjectFile(f))) {
+    const skinFiles = files.filter((f) => !isProjectFile(f))
+    // Depuis l'accueil, les skins importés vont dans un nouvel onglet
+    if (workspace.isHome && skinFiles.length) workspace = createWorkspace()
+
+    for (const file of skinFiles) {
         try {
             const skin = await loadSkin(file)
             workspace.skins.push(skin)
@@ -478,7 +614,12 @@ const actions = {
     'deselect': () => window.bezalelEditor?.clearSelection()
 }
 
-document.querySelectorAll('.submenu-button[data-action]').forEach((button) => {
+// Une palette propre à l'onglet a changé : l'onglet doit être réenregistré
+document.addEventListener('palettes:tab-changed', () => {
+    if (!activeWorkspace.isHome) markDirty(activeWorkspace)
+})
+
+document.querySelectorAll('.submenu-button[data-action], .home-action[data-action]').forEach((button) => {
     button.addEventListener('click', () => {
         closeMenu()
         actions[button.dataset.action]?.()
@@ -523,7 +664,12 @@ document.addEventListener('keydown', (event) => {
 })
 
 /* =========================================================
-   Démarrage : un premier onglet vide
+   Démarrage : l'app s'ouvre sur l'accueil
    ========================================================= */
 
-createWorkspace()
+// Lecture de l'onglet actif pour les autres scripts (palettes...)
+window.bezalelApp = {
+    get activeWorkspace () { return activeWorkspace }
+}
+
+activateWorkspace(createHome())

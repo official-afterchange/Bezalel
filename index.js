@@ -52,6 +52,83 @@ ipcMain.on('window:close', (event) => {
 const PROJECT_EXTENSION = '.bzl'
 const knownProjectPaths = new Set()
 
+/* =========================================================
+   Données de l'app (AppData/bezalel) : projets récents et palettes globales
+   ========================================================= */
+
+const dataFile = (name) => path.join(app.getPath('userData'), name)
+
+const readJson = async (name, fallback) => {
+    try {
+        return JSON.parse(await fs.readFile(dataFile(name), 'utf8'))
+    } catch {
+        return fallback
+    }
+}
+
+const writeJson = async (name, value) => {
+    await fs.mkdir(app.getPath('userData'), { recursive: true })
+    await fs.writeFile(dataFile(name), JSON.stringify(value, null, 2), 'utf8')
+}
+
+const RECENT_FILE = 'recent-projects.json'
+const RECENT_LIMIT = 12
+
+// [{ filePath, name, thumbnail (PNG 8x8 en base64), lastOpened (ISO) }]
+const readRecents = async () => {
+    const list = await readJson(RECENT_FILE, [])
+    return Array.isArray(list) ? list.filter((r) => typeof r?.filePath === 'string') : []
+}
+
+ipcMain.handle('recent:list', async () => {
+    const recents = await readRecents()
+    return Promise.all(recents.map(async (recent) => ({
+        ...recent,
+        exists: await fs.access(recent.filePath).then(() => true, () => false)
+    })))
+})
+
+// Ajouté après un enregistrement ou une ouverture réussis (chemin choisi par l'utilisateur)
+ipcMain.handle('recent:add', async (_event, { filePath, name, thumbnail }) => {
+    if (!knownProjectPaths.has(filePath)) return
+    const recents = (await readRecents()).filter((r) => r.filePath !== filePath)
+    recents.unshift({
+        filePath,
+        name: String(name ?? path.basename(filePath, PROJECT_EXTENSION)).slice(0, 200),
+        thumbnail: typeof thumbnail === 'string' && thumbnail.length < 10000 ? thumbnail : null,
+        lastOpened: new Date().toISOString()
+    })
+    await writeJson(RECENT_FILE, recents.slice(0, RECENT_LIMIT))
+})
+
+ipcMain.handle('recent:remove', async (_event, filePath) => {
+    await writeJson(RECENT_FILE, (await readRecents()).filter((r) => r.filePath !== filePath))
+})
+
+// Ouvre un projet récent : seulement un chemin présent dans la liste
+ipcMain.handle('recent:open', async (_event, filePath) => {
+    const recents = await readRecents()
+    if (!recents.some((r) => r.filePath === filePath)) throw new Error('Unknown recent project')
+    const data = await fs.readFile(filePath)
+    knownProjectPaths.add(filePath)
+    return { name: path.basename(filePath), path: filePath, data }
+})
+
+const PALETTES_FILE = 'palettes.json'
+
+// Palettes globales (communes à tous les onglets) ; null si jamais enregistrées
+ipcMain.handle('palettes:load', () => readJson(PALETTES_FILE, null))
+
+ipcMain.handle('palettes:save', async (_event, palettes) => {
+    if (!Array.isArray(palettes)) throw new Error('Invalid palettes')
+    const clean = palettes.slice(0, 100).map((p) => ({
+        name: String(p?.name ?? 'Palette').slice(0, 40),
+        colors: (Array.isArray(p?.colors) ? p.colors : [])
+            .filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 256)
+    }))
+    await writeJson(PALETTES_FILE, clean)
+})
+
 // Import : skins (.png) et projets Bezalel (.bzl), renvoie le contenu des fichiers choisis
 ipcMain.handle('skin:import', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
