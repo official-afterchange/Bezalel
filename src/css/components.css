@@ -1,0 +1,1328 @@
+/* =========================================================
+   components.css — Apparence des composants
+   (couleurs, bordures, états, typographie, icônes)
+   ========================================================= */
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+button:focus-visible {
+    outline: 1px solid var(--text-secondary);
+    outline-offset: 1px;
+}
+
+/* ---------- Panneau générique ---------- */
+
+.panel {
+    background-color: var(--bg-surface);
+    border-radius: var(--radius-outer);
+}
+
+/* ---------- Barre de menus ---------- */
+
+.app-name {
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.2px;
+}
+
+.menu-button {
+    padding: var(--padding-xs) var(--padding-sm);
+    border-radius: var(--radius-inner);
+    font-size: 18px;
+}
+
+.menu-button:hover {
+    background-color: var(--bg-hover);
+}
+
+.menu-button[aria-expanded="true"] {
+    background-color: var(--bg-active);
+}
+
+/* ---------- Sous-menus ---------- */
+
+.submenu {
+    border: 1px solid var(--bg-active);
+    border-radius: var(--radius-outer);
+    background-color: var(--bg-element);
+    box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.45);
+}
+
+.submenu-button {
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    text-align: left;
+}
+
+.submenu-button:hover,
+.submenu-button:focus-visible {
+    background-color: var(--bg-hover);
+    outline: none;
+}
+
+.submenu-separator {
+    background-color: var(--bg-active);
+}
+
+.submenu-shortcut {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.document-title {
+    font-size: 12px;
+}
+
+.save-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--text-primary);
+}
+
+.window-control-btn {
+    width: 36px;
+    height: 28px;
+    border-radius: var(--radius-inner);
+    font-size: 16px;
+    color: var(--text-secondary);
+}
+
+.window-control-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.window-control-btn.close:hover {
+    background-color: #c42b1c;
+}
+
+/* ---------- Onglets ---------- */
+
+.tab-item {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--padding-sm) 0 var(--padding-sm);
+    border-radius: var(--radius-outer) var(--radius-outer) 0 0;
+    color: var(--text-secondary);
+}
+
+.tab-item:hover {
+    background-color: var(--hover-faint);
+}
+
+.tab-item.active {
+    background-color: var(--bg-tab);
+    color: var(--text-primary);
+}
+
+.tab-dirty-dot {
+    border-radius: 50%;
+    background-color: var(--text-primary);
+    visibility: hidden;
+}
+
+.tab-item.is-dirty .tab-dirty-dot {
+    visibility: visible;
+}
+
+.tab-button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 9px;
+    height: 100%;
+    min-width: 0;
+    text-align: left;
+}
+
+.tab-icon {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-inner);
+    image-rendering: pixelated;
+}
+
+/* Onglet sans skin : tête générique */
+.tab-icon.is-empty {
+    background: url("../../assets/skin-icon.svg") center / cover;
+    opacity: 0.6;
+}
+
+.tab-item.active .tab-close {
+    opacity: 1;
+}
+
+.tab-title {
+    overflow: hidden;
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tab-close {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1;
+    opacity: 0;
+}
+
+.tab-item:hover .tab-close {
+    opacity: 1;
+}
+
+.tab-close:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.tab-add {
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    margin-left: var(--space-between-element);
+    border-radius: var(--radius-inner);
+    font-size: 24px;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.tab-add:hover {
+    background-color: var(--bg-hover);
+}
+
+/* ---------- Barre d'outils ---------- */
+
+.toolbar {
+    background-color: var(--bg-layout);
+    background-image: linear-gradient(110deg, transparent 6%, var(--toolbar-sheen) 9%, transparent 14%);
+}
+
+.tool-group {
+    display: flex;
+    gap: var(--space-between-element);
+}
+
+.tool-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tool-size);
+    height: var(--tool-size);
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-tool);
+}
+
+.tool-button svg {
+    width: 21px;
+    height: 21px;
+    fill: var(--text-primary);
+}
+
+.tool-button:hover {
+    background-color: var(--bg-hover);
+}
+
+.tool-button.active {
+    background-color: var(--bg-active);
+}
+
+.tool-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.tool-button:disabled:hover {
+    background-color: var(--bg-tool);
+}
+
+/* Bouton de sélection collé à sa petite flèche */
+.tool-split-main {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.tool-split-arrow {
+    position: relative;
+    border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
+    background-color: var(--bg-tool);
+}
+
+.tool-split-arrow::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-top: 4px solid var(--text-secondary);
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+    transform: translate(-50%, -50%);
+}
+
+.tool-split-arrow:hover,
+.tool-split-arrow[aria-expanded="true"] {
+    background-color: var(--bg-hover);
+}
+
+.tool-split-arrow:hover::after {
+    border-top-color: var(--text-primary);
+}
+
+.submenu-label svg {
+    fill: currentColor;
+}
+
+/* Outil actif dans les menus */
+.submenu-button.is-checked {
+    background-color: var(--bg-active);
+}
+
+.submenu-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.submenu-button:disabled:hover {
+    background-color: transparent;
+}
+
+/* Curseur des vues selon l'outil */
+body[data-tool] .view-2d .skin-canvas {
+    cursor: crosshair;
+}
+
+body[data-tool="brush"] .view-3d .skin-canvas,
+body[data-tool="eraser"] .view-3d .skin-canvas,
+body[data-tool="fill"] .view-3d .skin-canvas,
+body[data-tool="gradient"] .view-3d .skin-canvas,
+body[data-tool="select-wand"] .view-3d .skin-canvas,
+body[data-tool="select-color"] .view-3d .skin-canvas {
+    cursor: crosshair;
+}
+
+/* ---------- Vues 2D / 3D ---------- */
+
+.skin-canvas {
+    image-rendering: pixelated;
+}
+
+/* Boutons de la vue 3D */
+.view-3d-button {
+    border: 1px solid var(--bg-element);
+    border-radius: var(--radius-inner);
+    background-color: var(--overlay-bg);
+    color: var(--text-secondary);
+}
+
+.view-3d-button svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.view-3d-button:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.view-3d-button[aria-pressed="true"] {
+    background-color: var(--bg-active);
+    color: var(--text-primary);
+}
+
+/* Damier sous la texture pour voir les pixels transparents */
+.view-2d .skin-canvas.has-skin {
+    background-color: var(--checker-a);
+    background-image: conic-gradient(var(--checker-b) 25%, transparent 0 50%, var(--checker-b) 0 75%, transparent 0);
+    background-size: 16px 16px;
+}
+
+/* ---------- Liste des calques ---------- */
+
+.skin-item {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+}
+
+.skin-item:hover {
+    background-color: var(--bg-hover);
+}
+
+.skin-item.active {
+    background-color: var(--bg-active);
+    box-shadow: inset 2px 0 0 var(--text-primary);
+}
+
+.skin-list-empty {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.skin-row-btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--padding-sm);
+    height: 100%;
+    min-width: 0;
+    padding: 0 var(--padding-sm);
+    text-align: left;
+}
+
+.skin-thumb {
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-surface);
+}
+
+.skin-thumb img,
+.skin-thumb-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+.skin-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.skin-name {
+    font-size: 12px;
+}
+
+.skin-dimensions {
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.visibility-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: var(--padding-xs);
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.visibility-toggle:hover {
+    color: var(--text-primary);
+}
+
+.eye-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* ---------- Séparateurs redimensionnables ---------- */
+
+.resizer {
+    cursor: col-resize;
+}
+
+/* ---------- Sélecteur de couleur ---------- */
+
+.color-swatch,
+.color-hex-code,
+.color-saturation-box,
+.color-hue-slider,
+.color-mode-button {
+    border-radius: var(--radius-inner);
+}
+
+.color-swatch {
+    background-color: var(--bg-element);
+    box-shadow: inset 0 0 0 1px var(--inset-highlight);
+}
+
+.color-hex-code {
+    overflow: hidden;
+    white-space: nowrap;
+    user-select: text;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--padding-md);
+    background-color: var(--bg-surface);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+.color-saturation-box {
+    position: relative;
+    background-color: hsl(0, 100%, 50%);
+    background-image:
+        linear-gradient(to top, #000, transparent),
+        linear-gradient(to right, #fff, transparent);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.color-hue-slider {
+    position: relative;
+    touch-action: none;
+    background-image: linear-gradient(to bottom,
+        hsl(0, 100%, 50%),
+        hsl(60, 100%, 50%),
+        hsl(120, 100%, 50%),
+        hsl(180, 100%, 50%),
+        hsl(240, 100%, 50%),
+        hsl(300, 100%, 50%),
+        hsl(360, 100%, 50%));
+    cursor: ns-resize;
+}
+
+.color-picker-handle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.hue-slider-handle {
+    position: absolute;
+    top: 0;
+    left: -2px;
+    right: -2px;
+    height: 6px;
+    border: 2px solid #fff;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.color-mode-button {
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.color-mode-button:hover {
+    color: var(--text-primary);
+}
+
+.color-mode-button.active {
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+}
+
+/* ---------- Palettes ---------- */
+
+.palette-section-title,
+.palette-title {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.palette-section-title {
+    color: var(--text-primary);
+}
+
+.palette-title {
+    cursor: text;
+}
+
+.palette-new {
+    padding: 3px var(--padding-sm);
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.palette-new:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.palette-icon-button {
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1;
+}
+
+.palette-icon-button:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.palette-delete {
+    opacity: 0;
+}
+
+.color-palette-group:hover .palette-delete,
+.palette-delete:focus-visible {
+    opacity: 1;
+}
+
+/* Champ d'édition sur place (code couleur, nom de palette) */
+.inline-edit-input {
+    padding: 2px var(--padding-xs);
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-inner);
+    outline: none;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+}
+
+.color-hex-code {
+    cursor: text;
+    transition: box-shadow 0.15s ease;
+}
+
+.color-hex-code.is-invalid {
+    box-shadow: inset 0 0 0 1px #e5484d;
+}
+
+.palette-color {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+    transition: transform 0.08s ease;
+}
+
+.palette-color:hover {
+    transform: scale(1.08);
+}
+
+/* ---------- Accueil ---------- */
+
+.home-view {
+    background-color: var(--bg-layout);
+}
+
+.tab-home-icon svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+}
+
+.home-title {
+    font-size: 40px;
+    font-weight: 300;
+    letter-spacing: 0.3px;
+}
+
+.home-subtitle {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.home-section-title {
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.home-action {
+    border-radius: var(--radius-outer);
+    background-color: var(--bg-element);
+    font-size: 13px;
+}
+
+.home-action:hover {
+    background-color: var(--bg-hover);
+}
+
+.recent-item {
+    border-radius: var(--radius-outer);
+}
+
+.recent-item:hover {
+    background-color: var(--bg-element);
+}
+
+.recent-item.is-missing {
+    opacity: 0.5;
+}
+
+.recent-thumb {
+    border-radius: var(--radius-inner);
+    background: var(--bg-surface) url("../../assets/skin-icon.svg") center / cover;
+    image-rendering: pixelated;
+}
+
+.recent-name {
+    font-size: 13px;
+}
+
+.recent-path,
+.recent-date {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.recent-remove {
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    font-size: 16px;
+    opacity: 0;
+}
+
+.recent-item:hover .recent-remove,
+.recent-remove:focus-visible {
+    opacity: 1;
+}
+
+.recent-remove:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.recent-empty {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* ---------- Palettes globales / d'onglet ---------- */
+
+.palette-global-toggle svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+}
+
+.palette-global-toggle[aria-pressed="true"] {
+    color: var(--text-primary);
+}
+
+.palette-global-toggle[aria-pressed="false"] {
+    opacity: 0.45;
+}
+
+.palette-global-toggle[aria-pressed="false"]:hover {
+    opacity: 1;
+}
+
+.palette-global-toggle:disabled,
+.palette-new:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* ---------- Vue 3D : silhouette des parties du corps ---------- */
+
+.body-part-toggles {
+    border: 1px solid var(--bg-element);
+    border-radius: var(--radius-outer);
+    background-color: var(--overlay-bg);
+}
+
+.body-part-toggle {
+    border-radius: 2px;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* Partie affichée */
+.body-part-toggle[aria-pressed="true"] {
+    background-color: var(--toggle-on);
+}
+
+.body-part-toggle[aria-pressed="true"]:hover {
+    background-color: var(--toggle-on-hover);
+}
+
+/* Partie masquée : seulement le contour */
+.body-part-toggle[aria-pressed="false"] {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--toggle-off-border);
+}
+
+.body-part-toggle[aria-pressed="false"]:hover {
+    box-shadow: inset 0 0 0 1px var(--text-secondary);
+}
+
+/* ---------- Boîtes de dialogue de l'app ---------- */
+
+.app-dialog {
+    border: 1px solid var(--bg-active);
+    border-radius: 8px;
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+    box-shadow: 0 16px 48px rgba(var(--shadow-rgb), 0.55);
+}
+
+.app-dialog::backdrop {
+    background-color: var(--backdrop);
+}
+
+.app-dialog[open] {
+    animation: dialog-in 0.12s ease-out;
+}
+
+@keyframes dialog-in {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.app-dialog-title {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+/* Le message garde ses retours à la ligne (listes d'erreurs, chemins de fichiers) */
+.app-dialog-message {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.app-dialog-button {
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-active);
+    font-size: 13px;
+}
+
+.app-dialog-button:hover {
+    background-color: var(--button-hover);
+}
+
+.app-dialog-button.is-primary {
+    background-color: var(--text-primary);
+    color: var(--bg-app);
+}
+
+.app-dialog-button.is-primary:hover {
+    background-color: var(--text-primary);
+}
+
+.app-dialog-button.is-primary.is-danger {
+    background-color: #e5484d;
+    color: #fff;
+}
+
+.app-dialog-button.is-primary.is-danger:hover {
+    background-color: #ec5d61;
+}
+
+.app-dialog-button:focus-visible {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: 2px;
+}
+
+/* ---------- Infobulles de l'app ---------- */
+
+.app-tooltip {
+    border: 1px solid var(--bg-active);
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 1.35;
+    box-shadow: 0 4px 14px rgba(var(--shadow-rgb), 0.45);
+    overflow-wrap: anywhere;
+    animation: tooltip-in 0.1s ease-out;
+}
+
+@keyframes tooltip-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* ---------- Sélecteur de fichiers de l'app ---------- */
+
+.file-picker {
+    border: 1px solid var(--bg-active);
+    border-radius: 8px;
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+    box-shadow: 0 20px 60px rgba(var(--shadow-rgb), 0.6);
+}
+
+.file-picker::backdrop {
+    background-color: var(--backdrop);
+}
+
+.file-picker[open] {
+    animation: dialog-in 0.12s ease-out;
+}
+
+.file-picker-title {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.file-picker-close,
+.file-picker-icon-button,
+.file-picker-crumb,
+.file-picker-place,
+.file-picker-system {
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+}
+
+.file-picker-close {
+    font-size: 18px;
+}
+
+.file-picker-close:hover,
+.file-picker-icon-button:hover:not(:disabled),
+.file-picker-crumb:hover,
+.file-picker-place:hover,
+.file-picker-system:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.file-picker-icon-button svg,
+.file-picker-place-icon svg,
+.file-picker-item-icon svg {
+    fill: currentColor;
+}
+
+.file-picker-icon-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.file-picker-place-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.file-picker-icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.file-picker-breadcrumb {
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-surface);
+    font-size: 12px;
+}
+
+.file-picker-crumb[aria-current="location"] {
+    color: var(--text-primary);
+}
+
+.file-picker-crumb-separator {
+    color: var(--text-secondary);
+    opacity: 0.6;
+}
+
+.file-picker-body {
+    border-top: 1px solid var(--bg-active);
+    border-bottom: 1px solid var(--bg-active);
+    background-color: var(--bg-surface);
+}
+
+.file-picker-sidebar {
+    border-right: 1px solid var(--bg-active);
+}
+
+.file-picker-sidebar-title,
+.file-picker-columns {
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.file-picker-place {
+    font-size: 13px;
+}
+
+.file-picker-place.active {
+    background-color: var(--bg-active);
+    color: var(--text-primary);
+}
+
+.file-picker-columns {
+    border-bottom: 1px solid var(--bg-element);
+}
+
+.file-picker-list:focus {
+    outline: none;
+}
+
+.file-picker-item {
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    cursor: default;
+}
+
+.file-picker-item:hover {
+    background-color: var(--hover-faint);
+}
+
+.file-picker-item.is-selected {
+    background-color: var(--bg-active);
+}
+
+.file-picker-list:focus .file-picker-item.is-selected {
+    box-shadow: inset 0 0 0 1px var(--text-secondary);
+}
+
+.file-picker-item-icon {
+    color: var(--text-secondary);
+}
+
+.file-picker-item.is-folder .file-picker-item-icon {
+    color: var(--folder-color);
+}
+
+/* Aperçu PNG : remplace l'icône une fois chargé */
+.file-picker-thumb {
+    border-radius: var(--radius-inner);
+    image-rendering: pixelated;
+    opacity: 0;
+}
+
+.file-picker-item-icon.has-thumbnail svg {
+    visibility: hidden;
+}
+
+.file-picker-item-icon.has-thumbnail .file-picker-thumb {
+    opacity: 1;
+}
+
+.file-picker-item-date,
+.file-picker-item-size {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.file-picker-message {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.file-picker-label {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.file-picker-name,
+.file-picker-filter,
+.app-dialog-input {
+    border: 1px solid var(--bg-active);
+    border-radius: var(--radius-inner);
+    outline: none;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+}
+
+.file-picker-name:focus,
+.file-picker-filter:focus,
+.app-dialog-input:focus {
+    border-color: var(--text-secondary);
+}
+
+.file-picker-filter option {
+    background-color: var(--bg-element);
+}
+
+.file-picker-system {
+    font-size: 12px;
+}
+
+.app-dialog-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   Finitions générales : accent doré, transitions, focus, défilement
+   (placées en fin de fichier : elles affinent les règles ci-dessus)
+   ========================================================= */
+
+::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+}
+
+/* Barres de défilement fines et sombres */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-color: var(--scrollbar);
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-hover);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* Transitions douces sur tout ce qui réagit au survol */
+button,
+.skin-item,
+.recent-item,
+.tab-item,
+.file-picker-item {
+    transition: background-color var(--transition-fast), color var(--transition-fast),
+        box-shadow var(--transition-fast), opacity var(--transition-fast);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(0.5px);
+}
+
+/* Focus clavier : anneau doré cohérent partout */
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* Panneaux : contour discret pour mieux les détacher du fond */
+.panel,
+.color-hex-code,
+.color-swatch {
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+/* ---------- Barre de menus ---------- */
+
+.app-name {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+.menu-button {
+    padding: 5px 10px;
+    color: var(--menu-text);
+    font-size: 15px;
+}
+
+.menu-button:hover,
+.menu-button[aria-expanded="true"] {
+    color: var(--text-primary);
+}
+
+.submenu {
+    padding: 5px;
+    box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.5), 0 0 0 1px rgba(var(--shadow-rgb), 0.3);
+}
+
+.submenu-button.is-checked {
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+/* ---------- Onglets ---------- */
+
+.tab-item.active {
+    box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab-item.is-dirty .tab-dirty-dot {
+    background-color: var(--dirty-dot);
+}
+
+.document-title-container .save-status-dot {
+    background-color: var(--dirty-dot);
+}
+
+/* ---------- Outils ---------- */
+
+.tool-group {
+    padding: 3px;
+    border-radius: var(--radius-outer);
+    background-color: var(--tool-group-bg);
+}
+
+.tool-button.active {
+    background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.tool-button.active svg {
+    fill: var(--accent-strong);
+}
+
+/* ---------- Boutons des vues 2D / 3D ---------- */
+
+.view-3d-button {
+    backdrop-filter: blur(6px);
+}
+
+.view-3d-button[aria-pressed="true"] {
+    border-color: var(--accent-border);
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+.view-2d-controls .view-3d-button {
+    width: 30px;
+    height: 30px;
+}
+
+.view-2d-controls .view-3d-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Liste des skins ---------- */
+
+.skin-item.active {
+    background-color: var(--bg-active);
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* ---------- Sélecteur de couleur ---------- */
+
+.color-mode-button.active {
+    color: var(--accent-strong);
+}
+
+/* ---------- Boîtes de dialogue et sélecteur de fichiers ---------- */
+
+.app-dialog-button.is-primary:not(.is-danger) {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.app-dialog-button.is-primary:not(.is-danger):hover {
+    background-color: var(--accent-strong);
+}
+
+.file-picker-place.active {
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+.file-picker-item.is-selected {
+    background-color: var(--accent-soft);
+}
+
+.file-picker-list:focus .file-picker-item.is-selected {
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+/* ---------- Accueil ---------- */
+
+.home-action:first-child {
+    background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.home-action:first-child:hover {
+    background-color: var(--accent-soft-hover);
+}
+
+.tab-home.active .tab-home-icon {
+    color: var(--accent);
+}
+
+/* ---------- Menu View › Theme ---------- */
+
+.submenu-heading {
+    padding: 6px var(--padding-sm) 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Aperçu de chaque thème dans le menu */
+.theme-swatch {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(var(--shadow-rgb), 0.25);
+}
+
+.theme-swatch-neutral {
+    background: linear-gradient(135deg, #f2f2f2 0 50%, #2c2c2c 50% 100%);
+}
+
+.theme-swatch-blossom {
+    background: conic-gradient(#ce435f 0 25%, #fcfcde 0 50%, #a4344c 0 75%, #fdc47a 0);
+}
+
+/* ---------- Thème Blossom : petites touches de couleur du skin ---------- */
+
+/* Barre d'onglets et barre d'outils un peu plus chaudes */
+:root[data-theme="blossom"] .tabs,
+:root[data-theme="blossom"] .menu-bar {
+    background-color: var(--bg-app);
+}
+
+:root[data-theme="blossom"] .tool-button svg {
+    fill: var(--text-primary);
+}
+
+:root[data-theme="blossom"] .tool-button.active svg {
+    fill: var(--accent-strong);
+}
+
+/* Bouton principal framboise, texte crème */
+:root[data-theme="blossom"] .app-dialog-button.is-primary:not(.is-danger) {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+:root[data-theme="blossom"] .app-dialog-button.is-primary:not(.is-danger):hover {
+    background-color: var(--accent-strong);
+}
+
+/* Accueil : touche pêche et sauge */
+:root[data-theme="blossom"] .home-title {
+    color: var(--accent-strong);
+}
+
+:root[data-theme="blossom"] .home-subtitle {
+    color: #7c9e72;
+}

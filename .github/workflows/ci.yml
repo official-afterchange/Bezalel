@@ -1,0 +1,95 @@
+# CI de Bezalel : tests sur les 3 systèmes, puis builds Windows x64, Linux x64 et macOS arm64 (puces M).
+# Les installeurs sont téléchargeables dans l'onglet "Actions" > le run > "Artifacts".
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push annule le run précédent de la même branche
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      # Lance la vraie app : Linux n'a pas d'écran, on lui en donne un virtuel
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:smoke
+
+      - name: Smoke test
+        if: runner.os != 'Linux'
+        run: npm run test:smoke
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            arch: x64
+          - name: linux-x64
+            os: ubuntu-latest
+            arch: x64
+          # macos-latest tourne sur Apple Silicon : build natif pour les puces M (arm64)
+          - name: macos-arm64
+            os: macos-latest
+            arch: arm64
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # Outils nécessaires aux paquets .deb et .rpm
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build installers
+        run: npx electron-forge make --arch=${{ matrix.arch }}
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v5
+        with:
+          name: bezalel-${{ matrix.name }}
+          path: out/make/**
+          if-no-files-found: error
+          retention-days: 14

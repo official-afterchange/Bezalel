@@ -1,0 +1,97 @@
+/* =========================================================
+   eyedropper.css — Fenêtre plein écran de la pipette d'écran
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    background-color: #000;
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    cursor: crosshair;
+    user-select: none;
+}
+
+/* La capture couvre exactement l'écran */
+.screen-capture {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- Loupe ---------- */
+
+.loupe {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.loupe-canvas {
+    display: block;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.5);
+    image-rendering: pixelated;
+}
+
+.loupe-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: var(--radius-outer);
+    background-color: rgba(26, 26, 26, 0.92);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.loupe-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-inner);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.loupe-hex {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+}
+
+/* ---------- Aide ---------- */
+
+.picker-hint {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    padding: 6px 12px;
+    border-radius: var(--radius-outer);
+    background-color: rgba(26, 26, 26, 0.92);
+    font-size: 12px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}

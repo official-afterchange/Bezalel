@@ -1,0 +1,317 @@
+// Sélecteur de couleur et palettes du panneau de droite.
+// La couleur courante est stockée en HSV (teinte, saturation, valeur), comme le carré + la barre de teinte.
+// Chaque changement envoie l'événement "color:changed" ({ hex, rgb, hsl }).
+// Les autres scripts lisent / changent la couleur via window.bezalelColor.
+;(() => {
+    const swatch = document.querySelector('.color-swatch')
+    const codeLabel = document.querySelector('.color-hex-code')
+    const satBox = document.querySelector('.color-saturation-box')
+    const satHandle = satBox.querySelector('.color-picker-handle')
+    const hueSlider = document.querySelector('.color-hue-slider')
+    const hueHandle = hueSlider.querySelector('.hue-slider-handle')
+    const modeButtons = document.querySelectorAll('.color-mode-button')
+    const paletteList = document.querySelector('.palette-list')
+    const newPaletteButton = document.querySelector('.palette-new')
+    const paletteTemplate = document.querySelector('#palette-template')
+
+    const color = { h: 0, s: 0, v: 1 } // blanc
+    let mode = 'HEX'
+
+    // Conversions et lecture des codes tapés à la main : module partagé (testé) src/js/lib/color.js
+    const { hsvToRgb, rgbToHsv, rgbToHsl, hslToRgb, toHex, parseHex, parseAnyColor } = window.BezalelColorLib
+
+    /* =========================================================
+       Affichage
+       ========================================================= */
+
+    const formatCode = (rgb) => {
+        if (mode === 'RGB') return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`
+        if (mode === 'HSL') {
+            const { h, s, l } = rgbToHsl(rgb)
+            return `hsl(${h}, ${s}%, ${l}%)`
+        }
+        return toHex(rgb)
+    }
+
+    const getRgb = () => hsvToRgb(color)
+
+    const render = () => {
+        const rgb = getRgb()
+        const hex = toHex(rgb)
+
+        swatch.style.backgroundColor = hex
+        if (!codeLabel.querySelector('input')) codeLabel.textContent = formatCode(rgb)
+        // Fond du carré = teinte pure ; les dégradés CSS ajoutent blanc et noir par-dessus
+        satBox.style.backgroundColor = `hsl(${color.h}, 100%, 50%)`
+        satHandle.style.left = `${color.s * 100}%`
+        satHandle.style.top = `${(1 - color.v) * 100}%`
+        satHandle.style.backgroundColor = hex
+        hueHandle.style.top = `${(color.h / 360) * 100}%`
+
+        document.dispatchEvent(new CustomEvent('color:changed', {
+            detail: { hex, rgb, hsl: rgbToHsl(rgb) }
+        }))
+    }
+
+    const setRgb = (rgb) => {
+        const hsv = rgbToHsv(rgb)
+        // Garde la teinte actuelle pour les gris (sinon le carré repasserait au rouge)
+        if (hsv.s === 0) hsv.h = color.h
+        Object.assign(color, hsv)
+        render()
+    }
+
+    window.bezalelColor = {
+        get: () => ({ ...getRgb(), hex: toHex(getRgb()) }),
+        set: setRgb,
+        parse: parseAnyColor,
+        toHex,
+        rgbToHsl,
+        hslToRgb
+    }
+
+    /* =========================================================
+       Édition sur place (code couleur, nom de palette)
+       Entrée / clic ailleurs = valider, Échap = annuler.
+       onCommit(texte) renvoie false si la valeur est refusée.
+       ========================================================= */
+
+    const editInline = (element, initialValue, onCommit, onDone) => {
+        if (element.querySelector('input')) return
+        const input = document.createElement('input')
+        input.className = 'inline-edit-input'
+        input.value = initialValue
+        input.spellcheck = false
+        element.replaceChildren(input)
+        input.focus()
+        input.select()
+
+        let finished = false
+        const finish = (commit) => {
+            if (finished) return
+            finished = true
+            const accepted = commit ? onCommit(input.value) !== false : false
+            input.remove()
+            onDone?.(accepted)
+        }
+        input.addEventListener('keydown', (event) => {
+            event.stopPropagation() // pas de raccourcis de l'app pendant la saisie
+            if (event.key === 'Enter') finish(true)
+            if (event.key === 'Escape') finish(false)
+        })
+        input.addEventListener('blur', () => finish(true))
+    }
+
+    codeLabel.title = 'Double-click to type a color (HEX, RGB or HSL)'
+    codeLabel.addEventListener('dblclick', () => {
+        editInline(codeLabel, codeLabel.textContent, (text) => {
+            const rgb = parseAnyColor(text)
+            if (!rgb) return false // invalide dans les 3 formats : on annule
+            setRgb(rgb)
+        }, (accepted) => {
+            codeLabel.textContent = formatCode(getRgb())
+            if (!accepted) {
+                codeLabel.classList.add('is-invalid')
+                setTimeout(() => codeLabel.classList.remove('is-invalid'), 400)
+            }
+        })
+    })
+
+    /* =========================================================
+       Carré de saturation et barre de teinte
+       ========================================================= */
+
+    const clamp01 = (n) => Math.min(1, Math.max(0, n))
+
+    // Glisser dans une zone : la position du pointeur règle la couleur
+    const dragArea = (element, onMove) => {
+        const update = (event) => {
+            const rect = element.getBoundingClientRect()
+            onMove(clamp01((event.clientX - rect.left) / rect.width), clamp01((event.clientY - rect.top) / rect.height))
+            render()
+        }
+        element.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return
+            element.setPointerCapture(event.pointerId)
+            update(event)
+            const move = (e) => update(e)
+            const stop = () => {
+                element.removeEventListener('pointermove', move)
+                element.removeEventListener('pointerup', stop)
+                element.removeEventListener('pointercancel', stop)
+            }
+            element.addEventListener('pointermove', move)
+            element.addEventListener('pointerup', stop)
+            element.addEventListener('pointercancel', stop)
+        })
+    }
+
+    dragArea(satBox, (x, y) => {
+        color.s = x
+        color.v = 1 - y
+    })
+    dragArea(hueSlider, (_x, y) => {
+        color.h = Math.min(y * 360, 359.9)
+    })
+
+    modeButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            mode = button.textContent.trim()
+            modeButtons.forEach((b) => {
+                b.classList.toggle('active', b === button)
+                b.setAttribute('aria-pressed', String(b === button))
+            })
+            render()
+        })
+    })
+
+    /* =========================================================
+       Palettes
+       - globales : enregistrées dans les données de l'app, communes à tous les onglets
+       - d'onglet : propres à l'onglet actif, enregistrées dans son fichier .bzl
+       ========================================================= */
+
+    const LEGACY_STORAGE_KEY = 'bezalel.palettes' // ancienne version (avant les palettes globales)
+    const DEFAULT_PALETTES = [
+        { name: 'Skin Tones', colors: ['#FFD8B5', '#F1C27D', '#E0AC69', '#C68642', '#8D5524', '#5C3818'] }
+    ]
+
+    const cleanPalettes = (list) => (Array.isArray(list) ? list : [])
+        .filter((p) => typeof p?.name === 'string' && Array.isArray(p.colors))
+        .map((p) => ({ name: p.name, colors: p.colors.filter((c) => parseHex(c)).map((c) => c.toUpperCase()) }))
+
+    let globalPalettes = []
+    let workspace = window.bezalelApp?.activeWorkspace ?? null
+    const tabPalettes = () => (workspace && !workspace.isHome ? workspace.palettes : null)
+
+    const saveGlobal = () => window.appPalettes?.save(globalPalettes).catch(() => {})
+    const tabChanged = () => document.dispatchEvent(new CustomEvent('palettes:tab-changed'))
+    const saveScope = (scope) => (scope === 'global' ? saveGlobal() : tabChanged())
+
+    const loadGlobalPalettes = async () => {
+        let saved = null
+        try { saved = await window.appPalettes?.load() } catch {}
+        if (Array.isArray(saved)) return cleanPalettes(saved)
+
+        // Premier lancement : reprend les palettes de l'ancienne version si elles existent
+        let legacy = null
+        try { legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) } catch {}
+        const initial = Array.isArray(legacy) ? cleanPalettes(legacy) : structuredClone(DEFAULT_PALETTES)
+        globalPalettes = initial
+        await saveGlobal()
+        return initial
+    }
+
+    // Palettes affichées : globales puis celles de l'onglet, chacune avec sa liste d'origine
+    let entries = []
+
+    const renderPalettes = () => {
+        entries = [
+            ...globalPalettes.map((palette) => ({ palette, scope: 'global', list: globalPalettes })),
+            ...(tabPalettes() ?? []).map((palette) => ({ palette, scope: 'tab', list: tabPalettes() }))
+        ]
+
+        paletteList.replaceChildren(...entries.map((entry, index) => {
+            const { palette, scope, list } = entry
+            const group = paletteTemplate.content.firstElementChild.cloneNode(true)
+            const title = group.querySelector('.palette-title')
+            const grid = group.querySelector('.palette-grid')
+            const globalToggle = group.querySelector('.palette-global-toggle')
+            group.classList.toggle('is-global', scope === 'global')
+            title.textContent = palette.name
+
+            const isGlobal = scope === 'global'
+            globalToggle.setAttribute('aria-pressed', String(isGlobal))
+            globalToggle.title = isGlobal
+                ? 'Global palette (shared by all tabs) — click to keep it in this tab only'
+                : 'Tab palette (saved with this tab) — click to make it global'
+            globalToggle.setAttribute('aria-label', isGlobal ? 'Make tab palette' : 'Make global palette')
+            // Pas d'onglet ouvert (accueil) : une palette globale ne peut pas devenir une palette d'onglet
+            globalToggle.disabled = isGlobal && !tabPalettes()
+
+            globalToggle.addEventListener('click', () => {
+                const target = isGlobal ? tabPalettes() : globalPalettes
+                if (!target) return
+                list.splice(list.indexOf(palette), 1)
+                target.push(palette)
+                saveGlobal()
+                tabChanged()
+                renderPalettes()
+            })
+
+            title.addEventListener('dblclick', () => renamePalette(index))
+            group.querySelector('.palette-add-color').addEventListener('click', () => {
+                palette.colors.push(toHex(getRgb()))
+                saveScope(scope)
+                renderPalettes()
+            })
+            group.querySelector('.palette-delete').addEventListener('click', async () => {
+                if (palette.colors.length) {
+                    const ok = await bezalelDialog.confirm({
+                        title: 'Delete palette?',
+                        message: `"${palette.name}" and its ${palette.colors.length} color${palette.colors.length > 1 ? 's' : ''} will be deleted.`,
+                        confirmLabel: 'Delete',
+                        danger: true
+                    })
+                    if (!ok || !list.includes(palette)) return
+                }
+                list.splice(list.indexOf(palette), 1)
+                saveScope(scope)
+                renderPalettes()
+            })
+
+            palette.colors.forEach((hex, colorIndex) => {
+                const button = document.createElement('button')
+                button.type = 'button'
+                button.className = 'palette-color'
+                button.style.backgroundColor = hex
+                button.title = `${hex} — right-click to remove`
+                button.setAttribute('aria-label', hex)
+                button.addEventListener('click', () => setRgb(parseHex(hex)))
+                button.addEventListener('contextmenu', (event) => {
+                    event.preventDefault()
+                    palette.colors.splice(colorIndex, 1)
+                    saveScope(scope)
+                    renderPalettes()
+                })
+                grid.append(button)
+            })
+            return group
+        }))
+        newPaletteButton.disabled = !tabPalettes()
+    }
+
+    const renamePalette = (index) => {
+        const entry = entries[index]
+        const title = paletteList.querySelectorAll('.palette-title')[index]
+        if (!entry || !title) return
+        editInline(title, entry.palette.name, (text) => {
+            const name = text.trim()
+            if (!name) return false
+            entry.palette.name = name.slice(0, 40)
+            saveScope(entry.scope)
+        }, () => renderPalettes())
+    }
+
+    // Une nouvelle palette appartient à l'onglet actif (le bouton globe la rend globale)
+    newPaletteButton.addEventListener('click', () => {
+        const list = tabPalettes()
+        if (!list) return
+        list.push({ name: `Palette ${globalPalettes.length + list.length + 1}`, colors: [] })
+        tabChanged()
+        renderPalettes()
+        renamePalette(entries.length - 1)
+    })
+
+    document.addEventListener('workspace:activated', (event) => {
+        workspace = event.detail
+        renderPalettes()
+    })
+
+    renderPalettes()
+    render()
+    loadGlobalPalettes().then((loaded) => {
+        globalPalettes = loaded
+        renderPalettes()
+    })
+})()

@@ -1,0 +1,790 @@
+/* =========================================================
+   layout.css — Structure générale de la fenêtre
+   (zones, grilles, dimensions et placement des panneaux)
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 13px;
+    user-select: none;
+}
+
+ul {
+    list-style: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* ---------- En-tête : menus + onglets + outils ---------- */
+
+.app-header {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.menu-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--menu-bar-height);
+    padding: 0 var(--padding-layout) 0 22px;
+    -webkit-app-region: drag;
+}
+
+.menu-bar button {
+    -webkit-app-region: no-drag;
+}
+
+.menu-list {
+    display: flex;
+    margin-left: 30px;
+}
+
+.menu-item {
+    position: relative;
+}
+
+.submenu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    padding: var(--padding-xs);
+    -webkit-app-region: no-drag;
+}
+
+.submenu-separator {
+    height: 1px;
+    margin: var(--padding-xs) var(--padding-sm);
+}
+
+.submenu-button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--padding-md);
+    width: 100%;
+    padding: 6px var(--padding-sm);
+}
+
+.document-title-container {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.window-controls {
+    display: flex;
+    margin-left: auto;
+}
+
+.tabs {
+    display: flex;
+    align-items: flex-end;
+    height: var(--tabs-height);
+    padding: 0 var(--padding-layout);
+}
+
+.tabs-list {
+    display: flex;
+    gap: 2px;
+    height: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+/* Les onglets rétrécissent quand il y en a beaucoup */
+.tab-item {
+    flex: 0 1 auto;
+    width: 223px;
+    min-width: 120px;
+}
+
+/* Rond "non enregistré" à gauche de l'icône ; sa place reste réservée quand il est caché */
+.tab-dirty-dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    height: var(--toolbar-height);
+    padding: 0 var(--padding-layout);
+}
+
+/* Aligne le groupe d'outils sur le début de la vue 3D */
+.toolbar-spacer {
+    flex-shrink: 0;
+    width: calc(var(--sidebar-width) + var(--space-between-element));
+}
+
+/* ---------- Zone de travail : 3 colonnes ---------- */
+
+.layout-container {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) var(--space-between-element) 1fr var(--space-between-element) var(--sidebar-width);
+    flex: 1;
+    min-height: 0;
+    padding: 0 var(--padding-layout) var(--padding-layout);
+    background-color: var(--bg-layout);
+}
+
+.left-sidebar,
+.right-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+    min-height: 0;
+}
+
+.main-content {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* ---------- Panneau gauche : vue 2D + calques ---------- */
+
+.view-2d {
+    position: relative;
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+}
+
+/* Contour de la sélection et grille, posés exactement sur la texture (mêmes proportions) */
+.grid-overlay,
+.selection-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.image-list-container {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-between-element);
+}
+
+.skin-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+}
+
+.skin-list-empty {
+    padding: var(--padding-md);
+    text-align: center;
+}
+
+/* ---------- Panneau central : vue 3D ---------- */
+
+.view-3d {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-width: 0;
+}
+
+/* Bouton de grille de la vue 2D, coin supérieur droit */
+.view-2d-controls {
+    position: absolute;
+    top: var(--padding-sm);
+    right: var(--padding-sm);
+    z-index: 1;
+}
+
+/* Menu des animations : s'ouvre à gauche du bouton */
+.view-3d-menu {
+    position: relative;
+}
+
+.view-3d-menu .animation-menu {
+    top: 0;
+    left: auto;
+    right: calc(100% + var(--space-between-element));
+    min-width: 170px;
+}
+
+/* Boutons posés par-dessus la vue 3D, coin supérieur droit */
+.view-3d-overlay-controls {
+    position: absolute;
+    top: var(--padding-md);
+    right: var(--padding-md);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+}
+
+.view-3d-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tool-size);
+    height: var(--tool-size);
+}
+
+.skin-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* La texture garde ses proportions (64x64 ou ancien format 64x32) */
+.view-2d .skin-canvas {
+    object-fit: contain;
+}
+
+/* ---------- Panneau droit : couleurs + palettes ---------- */
+
+.color-picker-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+    flex-shrink: 0;
+}
+
+.color-preview-bar {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: var(--space-between-element);
+    height: 44px;
+}
+
+.color-picker-body {
+    display: grid;
+    grid-template-columns: 1fr 46px;
+    grid-template-rows: 236px 24px;
+    gap: var(--space-between-element) 5px;
+}
+
+.color-saturation-box {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.color-hue-slider {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.color-mode-group {
+    grid-column: 1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-between-element);
+}
+
+.color-palette-section {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--padding-md);
+}
+
+.palette-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--margin-md);
+}
+
+.palette-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--margin-md);
+}
+
+.palette-header {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-xs);
+    min-height: 22px;
+    margin-bottom: var(--margin-xs);
+}
+
+.palette-header .palette-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.palette-icon-button {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+}
+
+.palette-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--padding-xs);
+}
+
+/* Champ de saisie qui remplace un texte pendant son édition */
+.inline-edit-input {
+    width: 100%;
+    min-width: 0;
+}
+
+/* ---------- Outils : bouton de sélection avec liste déroulante ---------- */
+
+.tool-split {
+    position: relative;
+    display: flex;
+}
+
+.tool-split-arrow {
+    width: 16px;
+    height: var(--tool-size);
+}
+
+.submenu-label {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-sm);
+}
+
+.submenu-label svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Accueil (premier onglet) ---------- */
+
+/* Sur l'accueil, la zone d'édition et les outils laissent la place à la page d'accueil */
+body.is-home .layout-container {
+    display: none;
+}
+
+body.is-home .tool-group {
+    visibility: hidden;
+}
+
+.tab-item.tab-home {
+    flex-shrink: 0;
+    width: auto;
+    min-width: 0;
+}
+
+.tab-home-icon {
+    display: flex;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+}
+
+.home-view {
+    display: flex;
+    justify-content: center;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 56px var(--padding-layout) var(--padding-layout);
+}
+
+.home-content {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    width: 100%;
+    max-width: 720px;
+}
+
+.home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-between-element);
+}
+
+.home-action {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    min-width: 260px;
+    padding: var(--padding-md) 16px;
+}
+
+.home-section-title {
+    margin-bottom: var(--margin-md);
+}
+
+.recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.recent-item {
+    display: flex;
+    align-items: center;
+}
+
+.recent-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--padding-md);
+    min-width: 0;
+    padding: var(--padding-sm) var(--padding-md);
+    text-align: left;
+}
+
+.recent-thumb {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+}
+
+.recent-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.recent-path {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.recent-date {
+    flex-shrink: 0;
+}
+
+.recent-remove {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin: 0 var(--padding-sm);
+}
+
+.recent-empty {
+    padding: var(--padding-md) 0;
+}
+
+/* ---------- Vue 3D : silhouette pour masquer les parties du corps ---------- */
+
+/* Grille aux proportions d'un skin : bras 4, torse 8, tête 8x8, torse/bras/jambes 12 de haut */
+.body-part-toggles {
+    position: absolute;
+    right: var(--padding-md);
+    bottom: var(--padding-md);
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 14px);
+    grid-template-rows: 28px 42px 42px;
+    grid-template-areas:
+        ".        head     head     .      "
+        "rightArm body     body     leftArm"
+        ".        rightLeg leftLeg  .      ";
+    gap: 2px;
+    padding: var(--padding-sm);
+}
+
+.part-head      { grid-area: head; }
+.part-body      { grid-area: body; }
+.part-right-arm { grid-area: rightArm; }
+.part-left-arm  { grid-area: leftArm; }
+.part-right-leg { grid-area: rightLeg; }
+.part-left-leg  { grid-area: leftLeg; }
+
+/* ---------- Boîtes de dialogue de l'app ---------- */
+
+.app-dialog {
+    width: min(420px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+}
+
+.app-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-md);
+    padding: 20px;
+}
+
+.app-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-between-element);
+    margin-top: var(--padding-xs);
+}
+
+.app-dialog-button {
+    min-width: 84px;
+    padding: 7px 14px;
+}
+
+/* ---------- Infobulles de l'app ---------- */
+
+.app-tooltip {
+    position: fixed;
+    z-index: 1000;
+    max-width: 320px;
+    padding: 5px 8px;
+    pointer-events: none;
+}
+
+/* ---------- Sélecteur de fichiers de l'app ---------- */
+
+.file-picker {
+    width: min(860px, calc(100vw - 48px));
+    height: min(560px, calc(100vh - 48px));
+    margin: auto;
+    padding: 0;
+}
+
+.file-picker[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.file-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--padding-md) var(--padding-md) var(--padding-sm) 16px;
+}
+
+.file-picker-close {
+    width: 28px;
+    height: 28px;
+}
+
+.file-picker-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-xs);
+    padding: 0 var(--padding-md) var(--padding-sm);
+}
+
+.file-picker-icon-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+}
+
+.file-picker-breadcrumb {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 var(--padding-xs);
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+}
+
+.file-picker-crumb {
+    flex-shrink: 0;
+    padding: 3px 6px;
+}
+
+.file-picker-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.file-picker-sidebar {
+    flex-shrink: 0;
+    width: 180px;
+    padding: var(--padding-sm);
+    overflow-y: auto;
+}
+
+.file-picker-sidebar-title {
+    padding: var(--padding-sm) var(--padding-sm) var(--padding-xs);
+}
+
+.file-picker-place {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-sm);
+    width: 100%;
+    padding: 6px var(--padding-sm);
+    overflow: hidden;
+    text-align: left;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.file-picker-place-icon {
+    display: flex;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.file-picker-main {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Colonnes : icône | nom | date | taille */
+.file-picker-columns {
+    display: grid;
+    grid-template-columns: 1fr 150px 80px;
+    gap: var(--padding-md);
+    padding: 6px var(--padding-md) 6px 48px;
+}
+
+.file-picker-list {
+    flex: 1;
+    min-height: 0;
+    padding: var(--padding-xs);
+    overflow-y: auto;
+}
+
+.file-picker-item {
+    display: grid;
+    grid-template-columns: 28px 1fr 150px 80px;
+    align-items: center;
+    gap: var(--padding-sm) var(--padding-md);
+    height: 36px;
+    padding: 0 var(--padding-md) 0 var(--padding-sm);
+}
+
+.file-picker-item-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+}
+
+.file-picker-item-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.file-picker-thumb {
+    position: absolute;
+    inset: 2px;
+    width: 24px;
+    height: 24px;
+}
+
+.file-picker-item-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.file-picker-item-size {
+    text-align: right;
+}
+
+.file-picker-message {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    pointer-events: none;
+}
+
+.file-picker-footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--padding-sm);
+    padding: var(--padding-md) 16px 16px;
+}
+
+.file-picker-name-row {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-md);
+    min-width: 0;
+}
+
+.file-picker-label {
+    flex-shrink: 0;
+    width: 64px;
+}
+
+.file-picker-name {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 var(--padding-sm);
+}
+
+.file-picker-filter {
+    height: 32px;
+    padding: 0 var(--padding-sm);
+}
+
+.file-picker-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: var(--space-between-element);
+}
+
+.file-picker-spacer {
+    flex: 1;
+}
+
+.file-picker-system {
+    padding: 6px var(--padding-sm);
+}
+
+.app-dialog-input {
+    height: 34px;
+    padding: 0 var(--padding-sm);
+}
+
+/* ---------- Menu View : titre de section ---------- */
+
+.submenu-heading {
+    display: block;
+}
