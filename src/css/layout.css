@@ -505,3 +505,40 @@ body.is-home .tool-group {
 .part-left-arm  { grid-area: leftArm; }
 .part-right-leg { grid-area: rightLeg; }
 .part-left-leg  { grid-area: leftLeg; }
+
+/* ---------- Boîtes de dialogue de l'app ---------- */
+
+.app-dialog {
+    width: min(420px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+}
+
+.app-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-md);
+    padding: 20px;
+}
+
+.app-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-between-element);
+    margin-top: var(--padding-xs);
+}
+
+.app-dialog-button {
+    min-width: 84px;
+    padding: 7px 14px;
+}
+
+/* ---------- Infobulles de l'app ---------- */
+
+.app-tooltip {
+    position: fixed;
+    z-index: 1000;
+    max-width: 320px;
+    padding: 5px 8px;
+    pointer-events: none;
+}

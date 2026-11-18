@@ -336,8 +336,16 @@
                 saveScope(scope)
                 renderPalettes()
             })
-            group.querySelector('.palette-delete').addEventListener('click', () => {
-                if (palette.colors.length && !confirm(`Delete the palette "${palette.name}"?`)) return
+            group.querySelector('.palette-delete').addEventListener('click', async () => {
+                if (palette.colors.length) {
+                    const ok = await bezalelDialog.confirm({
+                        title: 'Delete palette?',
+                        message: `"${palette.name}" and its ${palette.colors.length} color${palette.colors.length > 1 ? 's' : ''} will be deleted.`,
+                        confirmLabel: 'Delete',
+                        danger: true
+                    })
+                    if (!ok || !list.includes(palette)) return
+                }
                 list.splice(list.indexOf(palette), 1)
                 saveScope(scope)
                 renderPalettes()

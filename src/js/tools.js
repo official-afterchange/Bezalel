@@ -60,7 +60,7 @@
 
     const pickWithChromium = async () => {
         if (!('EyeDropper' in window)) {
-            alert('The screen eyedropper is not available on this system.')
+            bezalelDialog.alert({ title: 'Eyedropper unavailable', message: 'The screen eyedropper is not available on this system.' })
             return null
         }
         try {

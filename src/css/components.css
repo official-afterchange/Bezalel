@@ -771,3 +771,93 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 .body-part-toggle[aria-pressed="false"]:hover {
     box-shadow: inset 0 0 0 1px var(--text-secondary);
 }
+
+/* ---------- Boîtes de dialogue de l'app ---------- */
+
+.app-dialog {
+    border: 1px solid var(--bg-active);
+    border-radius: 8px;
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+.app-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.app-dialog[open] {
+    animation: dialog-in 0.12s ease-out;
+}
+
+@keyframes dialog-in {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.app-dialog-title {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+/* Le message garde ses retours à la ligne (listes d'erreurs, chemins de fichiers) */
+.app-dialog-message {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.app-dialog-button {
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-active);
+    font-size: 13px;
+}
+
+.app-dialog-button:hover {
+    background-color: #454545;
+}
+
+.app-dialog-button.is-primary {
+    background-color: var(--text-primary);
+    color: var(--bg-app);
+}
+
+.app-dialog-button.is-primary:hover {
+    background-color: #ffffff;
+}
+
+.app-dialog-button.is-primary.is-danger {
+    background-color: #e5484d;
+    color: #fff;
+}
+
+.app-dialog-button.is-primary.is-danger:hover {
+    background-color: #ec5d61;
+}
+
+.app-dialog-button:focus-visible {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: 2px;
+}
+
+/* ---------- Infobulles de l'app ---------- */
+
+.app-tooltip {
+    border: 1px solid var(--bg-active);
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 1.35;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    overflow-wrap: anywhere;
+    animation: tooltip-in 0.1s ease-out;
+}
+
+@keyframes tooltip-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}

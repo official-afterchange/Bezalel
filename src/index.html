@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="./css/variables.css">
     <link rel="stylesheet" href="./css/layout.css">
     <link rel="stylesheet" href="./css/components.css">
+    <script src="./js/dialog.js" defer></script>
+    <script src="./js/tooltips.js" defer></script>
     <script src="./js/renderer.js" defer></script>
     <script src="./js/color-picker.js" defer></script>
     <script src="./js/tools.js" defer></script>
@@ -290,6 +292,18 @@
             </section>
         </aside>
     </div>
+
+    <!-- Boîte de dialogue de l'app (remplace alert / confirm natifs), voir dialog.js -->
+    <dialog class="app-dialog" aria-labelledby="app-dialog-title">
+        <form class="app-dialog-form" method="dialog">
+            <h2 class="app-dialog-title" id="app-dialog-title"></h2>
+            <p class="app-dialog-message"></p>
+            <div class="app-dialog-actions">
+                <button class="app-dialog-button" type="submit" value="cancel">Cancel</button>
+                <button class="app-dialog-button is-primary" type="submit" value="confirm">OK</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Page d'accueil : contenu du premier onglet (non fermable) -->
     <main class="home-view" hidden>

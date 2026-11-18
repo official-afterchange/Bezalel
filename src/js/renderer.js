@@ -182,13 +182,22 @@ const activateWorkspace = (workspace) => {
     document.dispatchEvent(new CustomEvent('workspace:activated', { detail: workspace }))
 }
 
-const closeWorkspace = (workspace) => {
-    const index = workspaces.indexOf(workspace)
-    if (index === -1 || workspace.isHome) return // l'accueil ne se ferme pas
+const closeWorkspace = async (workspace) => {
+    if (!workspaces.includes(workspace) || workspace.isHome) return // l'accueil ne se ferme pas
     // Évite de perdre des skins non enregistrés par un clic malheureux
-    if (workspace.dirty && workspace.skins.length > 0 &&
-        !confirm(`"${workspace.title}" has unsaved changes. Close it anyway?`)) return
+    if (workspace.dirty && workspace.skins.length > 0) {
+        const ok = await bezalelDialog.confirm({
+            title: 'Close without saving?',
+            message: `"${workspace.title}" has unsaved changes. They will be lost if you close it.`,
+            confirmLabel: 'Close tab',
+            danger: true
+        })
+        if (!ok) return
+    }
 
+    // Position relevée après la confirmation (un autre onglet a pu être fermé entre-temps)
+    const index = workspaces.indexOf(workspace)
+    if (index === -1) return
     workspaces.splice(index, 1)
     workspace.tabElement.remove()
 
@@ -279,13 +288,13 @@ async function renderHome () {
 
 const openRecent = async (recent) => {
     if (!recent.exists) {
-        alert(`"${recent.name}" can't be found anymore:\n${recent.filePath}`)
+        bezalelDialog.alert({ title: 'Project not found', message: `"${recent.name}" can't be found anymore:\n${recent.filePath}` })
         return
     }
     try {
         await openProject(await window.recentProjects.open(recent.filePath))
     } catch (error) {
-        alert(`"${recent.name}" could not be opened.\n\n${error.message}`)
+        bezalelDialog.alert({ title: 'Could not open the project', message: `"${recent.name}" could not be opened.\n\n${error.message}` })
     }
 }
 
@@ -560,7 +569,12 @@ const importSkins = async () => {
         }
     }
 
-    if (errors.length) alert(`Some files could not be imported:\n\n${errors.join('\n')}`)
+    if (errors.length) {
+        bezalelDialog.alert({
+            title: errors.length === 1 ? 'A file could not be imported' : `${errors.length} files could not be imported`,
+            message: errors.join('\n')
+        })
+    }
 }
 
 /* =========================================================
@@ -591,7 +605,7 @@ const exportSkin = async () => {
     closeMenu()
     const skin = getSelectedSkin(activeWorkspace)
     if (!skin) {
-        alert('Select a skin to export first.')
+        bezalelDialog.alert({ title: 'Nothing to export', message: 'Select a skin in the list first.' })
         return
     }
     if (!window.skinFiles?.export) return
