@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, Menu } = require("electron");
 const path = require("node:path")
 const fs = require("node:fs/promises")
 
@@ -76,6 +76,23 @@ ipcMain.handle('skin:import', async (event) => {
     }))
 })
 
+// Export d'un skin en PNG : toujours via le dialogue d'enregistrement
+ipcMain.handle('skin:export', async (event, { defaultName, data }) => {
+    if (!(data instanceof Uint8Array)) throw new Error('Invalid PNG data')
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = await dialog.showSaveDialog(win, {
+        title: 'Export skin as PNG',
+        defaultPath: `${defaultName || 'skin'}.png`,
+        filters: [{ name: 'PNG image', extensions: ['png'] }],
+        properties: ['showOverwriteConfirmation']
+    })
+    if (result.canceled || !result.filePath) return null
+    let target = result.filePath
+    if (path.extname(target).toLowerCase() !== '.png') target += '.png'
+    await fs.writeFile(target, data)
+    return target
+})
+
 // Enregistrement d'un onglet en .bzl. Ouvre le dialogue si l'onglet n'a pas encore
 // de fichier (ou pour "Enregistrer sous"), sinon réécrit le même fichier.
 ipcMain.handle('project:save', async (event, { filePath, defaultName, content, saveAs }) => {
@@ -101,6 +118,9 @@ ipcMain.handle('project:save', async (event, { filePath, defaultName, content, s
 })
 
 app.on('ready', () => {
+    // Pas de menu natif (la fenêtre est sans cadre) : ses raccourcis cachés (Ctrl+W, Ctrl+Z...)
+    // entreraient en conflit avec ceux de l'éditeur
+    Menu.setApplicationMenu(null)
     ipcMain.handle('ping', () => 'pong')
     createWindow();
 

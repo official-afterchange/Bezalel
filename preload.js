@@ -9,7 +9,9 @@ contextBridge.exposeInMainWorld('versions', {
 
 contextBridge.exposeInMainWorld('skinFiles', {
     // Renvoie [{ name, path, data: Uint8Array }] (tableau vide si annulé)
-    import: () => ipcRenderer.invoke('skin:import')
+    import: () => ipcRenderer.invoke('skin:import'),
+    // options : { defaultName, data: Uint8Array (PNG) } → chemin enregistré ou null si annulé
+    export: (options) => ipcRenderer.invoke('skin:export', options)
 })
 
 contextBridge.exposeInMainWorld('projectFiles', {

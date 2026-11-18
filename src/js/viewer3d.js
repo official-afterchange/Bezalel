@@ -40,15 +40,64 @@ const updateCamera = () => {
     requestRender()
 }
 
+/* =========================================================
+   Dessin sur le modèle : rayon depuis le pointeur → face touchée → pixel de texture
+   ========================================================= */
+
+const raycaster = new THREE.Raycaster()
+const pointer = new THREE.Vector2()
+
+// Renvoie { x, y, bounds } (pixel de texture + rectangle de la face touchée) ou null
+const pickTexel = (event) => {
+    if (!player || !currentSkin) return null
+    const rect = canvas.getBoundingClientRect()
+    pointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+    )
+    raycaster.setFromCamera(pointer, camera)
+
+    // Seulement les parties visibles : avec la couche extérieure affichée, on dessine dessus
+    const meshes = []
+    player.traverseVisible((obj) => { if (obj.isMesh) meshes.push(obj) })
+    const hit = raycaster.intersectObjects(meshes, false)[0]
+    if (!hit?.uv) return null
+
+    // BoxGeometry : 2 triangles par face, faces dans l'ordre +x, -x, +y, -y, +z, -z
+    const [fx, fy, fw, fh] = hit.object.userData.faceRects[Math.floor(hit.faceIndex / 2)]
+    const scale = currentSkin.width / 64
+    const bounds = { x: fx * scale, y: fy * scale, w: fw * scale, h: fh * scale }
+    // Ramène le pixel dans la face pour éviter tout décalage sur les arêtes
+    const clamp = (n, min, size) => Math.min(Math.max(n, min), min + size - 1)
+    return {
+        x: clamp(Math.floor(hit.uv.x * currentSkin.width), bounds.x, bounds.w),
+        y: clamp(Math.floor((1 - hit.uv.y) * currentSkin.height), bounds.y, bounds.h),
+        bounds
+    }
+}
+
 let drag = null
 
 canvas.addEventListener('pointerdown', (event) => {
-    drag = { mode: event.button === 0 ? 'rotate' : 'pan', x: event.clientX, y: event.clientY }
     canvas.setPointerCapture(event.pointerId)
+    // Clic gauche sur le modèle avec un outil de dessin = dessiner ; ailleurs = tourner
+    if (event.button === 0 && window.bezalelEditor) {
+        const texel = pickTexel(event)
+        if (texel && window.bezalelEditor.pointerDown(texel.x, texel.y, { bounds: texel.bounds, source: '3d' })) {
+            drag = { mode: 'paint' }
+            return
+        }
+    }
+    drag = { mode: event.button === 0 ? 'rotate' : 'pan', x: event.clientX, y: event.clientY }
 })
 
 canvas.addEventListener('pointermove', (event) => {
     if (!drag) return
+    if (drag.mode === 'paint') {
+        const texel = pickTexel(event)
+        window.bezalelEditor.pointerMove(texel?.x ?? null, texel?.y ?? null, { bounds: texel?.bounds })
+        return
+    }
     const dx = event.clientX - drag.x
     const dy = event.clientY - drag.y
     drag.x = event.clientX
@@ -67,7 +116,12 @@ canvas.addEventListener('pointermove', (event) => {
     updateCamera()
 })
 
-const endDrag = () => { drag = null }
+let lastGestureWasPaint = false
+const endDrag = () => {
+    if (drag?.mode === 'paint') window.bezalelEditor.pointerUp()
+    lastGestureWasPaint = drag?.mode === 'paint'
+    drag = null
+}
 canvas.addEventListener('pointerup', endDrag)
 canvas.addEventListener('pointercancel', endDrag)
 canvas.addEventListener('contextmenu', (event) => event.preventDefault())
@@ -79,6 +133,7 @@ canvas.addEventListener('wheel', (event) => {
 }, { passive: false })
 
 canvas.addEventListener('dblclick', () => {
+    if (lastGestureWasPaint) return // double-clic en dessinant : on ne recentre pas
     Object.assign(view, DEFAULT_VIEW, { target: DEFAULT_VIEW.target.clone() })
     updateCamera()
 })
@@ -124,7 +179,10 @@ const createPart = (size, uv, inflate, material, texSize) => {
         const [fx, fy, fw, fh] = faces[face]
         uvAttr.setXY(i, (fx + s * fw) / texSize.w, 1 - (fy + t * fh) / texSize.h)
     }
-    return new THREE.Mesh(geometry, material)
+    const mesh = new THREE.Mesh(geometry, material)
+    // Rectangle de texture de chaque face, dans l'ordre de BoxGeometry (sert au dessin en 3D)
+    mesh.userData.faceRects = faceOrder.map((face) => faces[face])
+    return mesh
 }
 
 // Bras fins (modèle "Alex") : les colonnes 54-55 du bras droit sont vides
@@ -180,6 +238,7 @@ const buildPlayer = (skin) => {
         }
         player.add(part)
     }
+    player.userData.texture = texture
     player.userData.dispose = () => {
         player.traverse((obj) => obj.geometry?.dispose())
         baseMaterial.dispose()
@@ -190,6 +249,14 @@ const buildPlayer = (skin) => {
 }
 
 let player = null
+let currentSkin = null
+
+// Texture modifiée (2D ou 3D) : la vue 3D se met à jour immédiatement
+document.addEventListener('skin:edited', ({ detail: { skin } }) => {
+    if (!player || skin !== currentSkin) return
+    player.userData.texture.needsUpdate = true
+    requestRender()
+})
 
 /* =========================================================
    Couche extérieure (chapeau, veste, manches, pantalon)
@@ -259,6 +326,7 @@ spreadToggle.addEventListener('click', () => {
 })
 
 const showSkin = (skin) => {
+    currentSkin = skin
     if (player) {
         scene.remove(player)
         player.userData.dispose()

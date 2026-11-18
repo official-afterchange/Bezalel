@@ -177,8 +177,19 @@ ul {
 /* ---------- Panneau gauche : vue 2D + calques ---------- */
 
 .view-2d {
+    position: relative;
     flex-shrink: 0;
     aspect-ratio: 1 / 1;
+}
+
+/* Contour de la sélection, posé exactement sur la texture (mêmes proportions) */
+.selection-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
 }
 
 .image-list-container {
@@ -286,8 +297,69 @@ ul {
     padding: var(--padding-md);
 }
 
+.palette-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--margin-md);
+}
+
+.palette-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--margin-md);
+}
+
+.palette-header {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-xs);
+    min-height: 22px;
+    margin-bottom: var(--margin-xs);
+}
+
+.palette-header .palette-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.palette-icon-button {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+}
+
 .palette-grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: var(--padding-xs);
+}
+
+/* Champ de saisie qui remplace un texte pendant son édition */
+.inline-edit-input {
+    width: 100%;
+    min-width: 0;
+}
+
+/* ---------- Outils : bouton de sélection avec liste déroulante ---------- */
+
+.tool-split {
+    position: relative;
+    display: flex;
+}
+
+.tool-split-arrow {
+    width: 16px;
+    height: var(--tool-size);
+}
+
+.submenu-label {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-sm);
+}
+
+.submenu-label svg {
+    width: 16px;
+    height: 16px;
 }

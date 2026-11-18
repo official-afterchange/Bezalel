@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="./css/components.css">
     <script src="./js/renderer.js" defer></script>
     <script src="./js/color-picker.js" defer></script>
+    <script src="./js/tools.js" defer></script>
+    <script src="./js/editor.js" defer></script>
     <script src="./js/viewer3d.js" type="module"></script>
 </head>
 <body>
@@ -48,11 +50,42 @@
                                 <span class="submenu-shortcut">Ctrl+Shift+S</span>
                             </button>
                         </li>
+                        <li role="separator" class="submenu-separator"></li>
+                        <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-action="export-png">
+                                <span>Export skin as PNG…</span>
+                                <span class="submenu-shortcut">Ctrl+E</span>
+                            </button>
+                        </li>
                     </ul>
                 </li>
-                <li class="menu-item"><button class="menu-button" type="button">Edit</button></li>
+                <li class="menu-item">
+                    <button class="menu-button" type="button" aria-haspopup="menu" aria-expanded="false">Edit</button>
+                    <ul class="submenu" role="menu" hidden>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="undo"><span>Undo</span><span class="submenu-shortcut">Ctrl+Z</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="redo"><span>Redo</span><span class="submenu-shortcut">Ctrl+Y</span></button></li>
+                        <li role="separator" class="submenu-separator"></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="delete-selection"><span>Erase selection</span><span class="submenu-shortcut">Delete</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="deselect"><span>Deselect</span><span class="submenu-shortcut">Ctrl+D</span></button></li>
+                    </ul>
+                </li>
                 <li class="menu-item"><button class="menu-button" type="button">Skin</button></li>
-                <li class="menu-item"><button class="menu-button" type="button">Tools</button></li>
+                <li class="menu-item">
+                    <button class="menu-button" type="button" aria-haspopup="menu" aria-expanded="false">Tools</button>
+                    <ul class="submenu" role="menu" hidden>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="brush"><span>Brush</span><span class="submenu-shortcut">B</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="fill"><span>Fill</span><span class="submenu-shortcut">G</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="eraser"><span>Eraser</span><span class="submenu-shortcut">E</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="eyedropper"><span>Eyedropper</span><span class="submenu-shortcut">I</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="gradient" disabled><span>Gradient (coming soon)</span></button></li>
+                        <li role="separator" class="submenu-separator"></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="select-rect"><span>Rectangle select</span><span class="submenu-shortcut">M</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="select-wand"><span>Magic wand</span><span class="submenu-shortcut">W</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="select-color"><span>Same color select</span><span class="submenu-shortcut">Shift+W</span></button></li>
+                        <li role="separator" class="submenu-separator"></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="deselect"><span>Deselect</span><span class="submenu-shortcut">Ctrl+D</span></button></li>
+                    </ul>
+                </li>
                 <li class="menu-item"><button class="menu-button" type="button">Help</button></li>
             </ul>
 
@@ -93,24 +126,58 @@
         <nav class="toolbar">
             <div class="toolbar-spacer"></div>
             <div class="tool-group">
-                <button class="tool-button active" type="button" aria-label="Brush" title="Brush">
+                <button class="tool-button active" type="button" data-tool="brush" aria-pressed="true" aria-label="Brush" title="Brush (B)">
                     <svg viewBox="0 0 24 24"><path d="M20.7 3.3a1 1 0 0 0-1.4 0l-9.2 9.2 1.4 1.4 9.2-9.2a1 1 0 0 0 0-1.4zM8.5 14a3 3 0 0 0-3 3c0 1.3-1 2.3-2.5 2.5 1 1.2 2.6 1.5 4 1.5a4 4 0 0 0 4-4 3 3 0 0 0-2.5-3z"/></svg>
                 </button>
-                <button class="tool-button" type="button" aria-label="Fill" title="Fill">
+                <button class="tool-button" type="button" data-tool="fill" aria-pressed="false" aria-label="Fill" title="Fill (G)">
                     <svg viewBox="0 0 24 24"><path d="M10 2 8.6 3.4l2.3 2.3-6 6a1.5 1.5 0 0 0 0 2.1l5.3 5.3a1.5 1.5 0 0 0 2.1 0l6-6a1.5 1.5 0 0 0 0-2.1L10 2zm-3.2 10.8 5.2-5.2 5.2 5.2H6.8zM19.5 14s-2 2.2-2 3.5a2 2 0 0 0 4 0c0-1.3-2-3.5-2-3.5zM3 21h18v2H3z"/></svg>
                 </button>
-                <button class="tool-button" type="button" aria-label="Eraser" title="Eraser">
+                <button class="tool-button" type="button" data-tool="eraser" aria-pressed="false" aria-label="Eraser" title="Eraser (E)">
                     <svg viewBox="0 0 24 24"><path d="M15.1 3.6a2 2 0 0 1 2.8 0l3.5 3.5a2 2 0 0 1 0 2.8L12.3 19H20v2H8.5l-4.9-4.9a2 2 0 0 1 0-2.8L15.1 3.6zM8.3 11.4l-3.3 3.3 4.3 4.3h.2l3.1-3.1-4.3-4.5z"/></svg>
                 </button>
-                <button class="tool-button" type="button" aria-label="Eyedropper" title="Eyedropper">
+                <button class="tool-button" type="button" data-tool="eyedropper" aria-pressed="false" aria-label="Eyedropper" title="Eyedropper — pick a color anywhere on screen (I)">
                     <svg viewBox="0 0 24 24"><path d="M20.7 5.6 18.4 3.3a1 1 0 0 0-1.4 0l-3.1 3.1-1.9-1.9-1.4 1.4 1.4 1.4L3 16.3V21h4.7l9-9 1.4 1.4 1.4-1.4-1.9-1.9 3.1-3.1a1 1 0 0 0 0-1.4zM6.9 19H5v-1.9l8.1-8.1 1.9 1.9L6.9 19z"/></svg>
                 </button>
-                <button class="tool-button" type="button" aria-label="Gradient" title="Gradient">
+                <button class="tool-button" type="button" data-tool="gradient" aria-label="Gradient" title="Gradient (coming soon)" disabled>
                     <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm2 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zM9 9h2v2H9zm4 0h2v2h-2zm-6 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zm-6 2h2v2H9zm4 0h2v2h-2zM7 15h10v2H7z"/></svg>
                 </button>
-                <button class="tool-button has-dropdown" type="button" aria-label="Selection" title="Selection">
-                    <svg viewBox="0 0 24 24"><path d="M3 3h4v2H5v2H3V3zm6 0h2v2H9zm4 0h2v2h-2zm4 0h4v4h-2V5h-2V3zM3 9h2v2H3zm16 0h2v2h-2zM3 13h2v2H3zm16 0h2v2h-2zM3 17h2v2h2v2H3v-4zm16 0h2v4h-4v-2h2v-2zM9 19h2v2H9zm4 0h2v2h-2z"/></svg>
-                </button>
+
+                <!-- Sélection : bouton principal (dernier sélecteur utilisé) + flèche pour choisir le sélecteur -->
+                <div class="tool-split">
+                    <button class="tool-button tool-split-main" type="button" data-tool="select-rect" aria-pressed="false" aria-label="Rectangle select" title="Rectangle select (M)">
+                        <svg viewBox="0 0 24 24"><path d="M3 3h4v2H5v2H3V3zm6 0h2v2H9zm4 0h2v2h-2zm4 0h4v4h-2V5h-2V3zM3 9h2v2H3zm16 0h2v2h-2zM3 13h2v2H3zm16 0h2v2h-2zM3 17h2v2h2v2H3v-4zm16 0h2v4h-4v-2h2v-2zM9 19h2v2H9zm4 0h2v2h-2z"/></svg>
+                    </button>
+                    <button class="tool-split-arrow" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Choose a selection tool" title="Selection tools"></button>
+                    <ul class="submenu tool-dropdown" role="menu" hidden>
+                        <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-tool-choice="select-rect">
+                                <span class="submenu-label">
+                                    <svg viewBox="0 0 24 24"><path d="M3 3h4v2H5v2H3V3zm6 0h2v2H9zm4 0h2v2h-2zm4 0h4v4h-2V5h-2V3zM3 9h2v2H3zm16 0h2v2h-2zM3 13h2v2H3zm16 0h2v2h-2zM3 17h2v2h2v2H3v-4zm16 0h2v4h-4v-2h2v-2zM9 19h2v2H9zm4 0h2v2h-2z"/></svg>
+                                    Rectangle select
+                                </span>
+                                <span class="submenu-shortcut">M</span>
+                            </button>
+                        </li>
+                        <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-tool-choice="select-wand">
+                                <span class="submenu-label">
+                                    <svg viewBox="0 0 24 24"><path d="M7.5 5.6 5 7l1.4-2.5L5 2l2.5 1.4L10 2 8.6 4.5 10 7 7.5 5.6zm12 9.8L22 14l-1.4 2.5L22 19l-2.5-1.4L17 19l1.4-2.5L17 14l2.5 1.4zM22 2l-1.4 2.5L22 7l-2.5-1.4L17 7l1.4-2.5L17 2l2.5 1.4L22 2zm-8.6 5.3 3.3 3.3L5.3 22 2 18.7 13.4 7.3zm-1 4.2-1.4-1.4-7 7 1.4 1.4 7-7z"/></svg>
+                                    Magic wand
+                                </span>
+                                <span class="submenu-shortcut">W</span>
+                            </button>
+                        </li>
+                        <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-tool-choice="select-color">
+                                <span class="submenu-label">
+                                    <svg viewBox="0 0 24 24"><path d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm13 0h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zM16 16h5v5h-5zM10.5 10.5h3v3h-3z"/></svg>
+                                    Same color select
+                                </span>
+                                <span class="submenu-shortcut">Shift+W</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </nav>
     </header>
@@ -119,6 +186,7 @@
         <aside class="left-sidebar">
             <section class="panel view-2d">
                 <canvas class="skin-canvas" width="64" height="64"></canvas>
+                <canvas class="selection-overlay" width="512" height="512" aria-hidden="true"></canvas>
             </section>
 
             <section class="panel image-list-container">
@@ -191,17 +259,22 @@
             </section>
 
             <section class="panel color-palette-section">
-                <div class="color-palette-group">
-                    <span class="palette-title">Skin Tones</span>
-                    <div class="palette-grid">
-                        <button type="button" class="palette-color" data-color="#ffd8b5" aria-label="Peau très claire"></button>
-                        <button type="button" class="palette-color" data-color="#f1c27d" aria-label="Peau claire"></button>
-                        <button type="button" class="palette-color" data-color="#e0ac69" aria-label="Peau moyenne claire"></button>
-                        <button type="button" class="palette-color" data-color="#c68642" aria-label="Peau mate"></button>
-                        <button type="button" class="palette-color" data-color="#8d5524" aria-label="Peau foncée"></button>
-                        <button type="button" class="palette-color" data-color="#5c3818" aria-label="Peau très foncée"></button>
-                    </div>
+                <div class="palette-section-header">
+                    <span class="palette-section-title">Palettes</span>
+                    <button type="button" class="palette-new" title="New palette">+ New palette</button>
                 </div>
+                <div class="palette-list"></div>
+
+                <template id="palette-template">
+                    <div class="color-palette-group">
+                        <div class="palette-header">
+                            <span class="palette-title" title="Double-click to rename"></span>
+                            <button type="button" class="palette-icon-button palette-add-color" title="Add the current color" aria-label="Add the current color">+</button>
+                            <button type="button" class="palette-icon-button palette-delete" title="Delete palette" aria-label="Delete palette">&times;</button>
+                        </div>
+                        <div class="palette-grid"></div>
+                    </div>
+                </template>
             </section>
         </aside>
     </div>

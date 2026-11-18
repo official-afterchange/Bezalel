@@ -55,6 +55,10 @@ document.querySelectorAll('.menu-button[aria-haspopup]').forEach((button) => {
 document.addEventListener('click', (event) => {
     if (!event.target.closest('.submenu')) closeMenu()
 })
+// Un clic de dessin sur les vues ferme aussi un menu ouvert (le pointerdown peut capturer le clic)
+document.addEventListener('pointerdown', (event) => {
+    if (openMenuButton && !event.target.closest('.submenu, [aria-haspopup]')) closeMenu()
+}, true)
 
 /* =========================================================
    Éléments de l'interface
@@ -427,25 +431,74 @@ const importSkins = async () => {
    Actions des menus et raccourcis clavier
    ========================================================= */
 
+/* =========================================================
+   Modifications de texture (pinceau, gomme, remplissage...)
+   ========================================================= */
+
+document.addEventListener('skin:edited', ({ detail: { skin } }) => {
+    const workspace = workspaces.find((ws) => ws.skins.includes(skin))
+    if (!workspace) return
+    markDirty(workspace)
+    if (workspace === activeWorkspace) {
+        if (workspace.selectedSkinId === skin.id) renderView2d(skin)
+        const thumb = skinList.querySelector(`.skin-item[data-skin-id="${skin.id}"] .skin-thumb-canvas`)
+        if (thumb) drawHead(thumb, skin)
+    }
+    updateTabIcon(workspace)
+})
+
+/* =========================================================
+   Export du skin sélectionné en PNG
+   ========================================================= */
+
+const exportSkin = async () => {
+    closeMenu()
+    const skin = getSelectedSkin(activeWorkspace)
+    if (!skin) {
+        alert('Select a skin to export first.')
+        return
+    }
+    if (!window.skinFiles?.export) return
+    const blob = await new Promise((resolve) => skin.texture.toBlob(resolve, 'image/png'))
+    await window.skinFiles.export({
+        defaultName: skin.name.replace(/\.png$/i, ''),
+        data: new Uint8Array(await blob.arrayBuffer())
+    })
+}
+
 const actions = {
     'import-skin': importSkins,
     'new-tab': () => createWorkspace(),
     'save': () => saveWorkspace(),
-    'save-as': () => saveWorkspace({ saveAs: true })
+    'save-as': () => saveWorkspace({ saveAs: true }),
+    'export-png': exportSkin,
+    'undo': () => window.bezalelEditor?.undo(),
+    'redo': () => window.bezalelEditor?.redo(),
+    'delete-selection': () => window.bezalelEditor?.deleteSelection(),
+    'deselect': () => window.bezalelEditor?.clearSelection()
 }
 
 document.querySelectorAll('.submenu-button[data-action]').forEach((button) => {
-    button.addEventListener('click', () => actions[button.dataset.action]?.())
+    button.addEventListener('click', () => {
+        closeMenu()
+        actions[button.dataset.action]?.()
+    })
 })
 document.querySelector('.tab-add').addEventListener('click', () => createWorkspace())
 
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeMenu()
-    if (event.key === 'Delete' && lastClickedSkinId !== null && !event.target.closest('input, textarea, [contenteditable]')) {
-        event.preventDefault()
-        removeSkin(lastClickedSkinId)
-        // Pas de suppression en chaîne : il faut recliquer sur un skin
-        lastClickedSkinId = null
+    if (event.key === 'Delete' && !event.target.closest('input, textarea, [contenteditable]')) {
+        if (lastClickedSkinId !== null) {
+            event.preventDefault()
+            removeSkin(lastClickedSkinId)
+            // Pas de suppression en chaîne : il faut recliquer sur un skin
+            lastClickedSkinId = null
+        } else if (window.bezalelEditor?.hasSelection) {
+            // Sinon, Suppr efface les pixels sélectionnés
+            event.preventDefault()
+            window.bezalelEditor.deleteSelection()
+        }
     }
     if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
         event.preventDefault()
@@ -462,6 +515,9 @@ document.addEventListener('keydown', (event) => {
         } else if (key === 't') {
             event.preventDefault()
             createWorkspace()
+        } else if (key === 'e') {
+            event.preventDefault()
+            exportSkin()
         }
     }
 })

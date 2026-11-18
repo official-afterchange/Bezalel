@@ -237,21 +237,76 @@ button:focus-visible {
     background-color: var(--bg-active);
 }
 
-.tool-button.has-dropdown {
-    position: relative;
-    justify-content: flex-start;
-    width: calc(var(--tool-size) + 18px);
-    padding-left: 8px;
+.tool-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }
 
-.tool-button.has-dropdown::after {
+.tool-button:disabled:hover {
+    background-color: var(--bg-tool);
+}
+
+/* Bouton de sélection collé à sa petite flèche */
+.tool-split-main {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.tool-split-arrow {
+    position: relative;
+    border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
+    background-color: var(--bg-tool);
+}
+
+.tool-split-arrow::after {
     content: "";
     position: absolute;
-    right: 7px;
-    bottom: 8px;
+    left: 50%;
+    top: 50%;
     border-top: 4px solid var(--text-secondary);
     border-left: 3px solid transparent;
     border-right: 3px solid transparent;
+    transform: translate(-50%, -50%);
+}
+
+.tool-split-arrow:hover,
+.tool-split-arrow[aria-expanded="true"] {
+    background-color: var(--bg-hover);
+}
+
+.tool-split-arrow:hover::after {
+    border-top-color: var(--text-primary);
+}
+
+.submenu-label svg {
+    fill: currentColor;
+}
+
+/* Outil actif dans les menus */
+.submenu-button.is-checked {
+    background-color: var(--bg-active);
+}
+
+.submenu-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.submenu-button:disabled:hover {
+    background-color: transparent;
+}
+
+/* Curseur des vues selon l'outil */
+body[data-tool] .view-2d .skin-canvas {
+    cursor: crosshair;
+}
+
+body[data-tool="brush"] .view-3d .skin-canvas,
+body[data-tool="eraser"] .view-3d .skin-canvas,
+body[data-tool="fill"] .view-3d .skin-canvas,
+body[data-tool="select-wand"] .view-3d .skin-canvas,
+body[data-tool="select-color"] .view-3d .skin-canvas {
+    cursor: crosshair;
 }
 
 /* ---------- Vues 2D / 3D ---------- */
@@ -480,13 +535,79 @@ button:focus-visible {
 
 /* ---------- Palettes ---------- */
 
+.palette-section-title,
 .palette-title {
-    display: block;
-    margin-bottom: var(--margin-sm);
+    overflow: hidden;
     color: var(--text-secondary);
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.6px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.palette-section-title {
+    color: var(--text-primary);
+}
+
+.palette-title {
+    cursor: text;
+}
+
+.palette-new {
+    padding: 3px var(--padding-sm);
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-element);
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.palette-new:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.palette-icon-button {
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1;
+}
+
+.palette-icon-button:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.palette-delete {
+    opacity: 0;
+}
+
+.color-palette-group:hover .palette-delete,
+.palette-delete:focus-visible {
+    opacity: 1;
+}
+
+/* Champ d'édition sur place (code couleur, nom de palette) */
+.inline-edit-input {
+    padding: 2px var(--padding-xs);
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-inner);
+    outline: none;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+}
+
+.color-hex-code {
+    cursor: text;
+    transition: box-shadow 0.15s ease;
+}
+
+.color-hex-code.is-invalid {
+    box-shadow: inset 0 0 0 1px #e5484d;
 }
 
 .palette-color {
