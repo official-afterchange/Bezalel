@@ -1,5 +1,6 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("node:path")
+const fs = require("node:fs/promises")
 
 const { updateElectronApp } = require('update-electron-app')
 
@@ -44,6 +45,22 @@ ipcMain.on('window:toggle-maximize', (event) => {
 })
 ipcMain.on('window:close', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.close()
+})
+
+// Import de skins : ouvre le sélecteur de fichiers et renvoie le contenu des PNG choisis
+ipcMain.handle('skin:import', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+        title: 'Import skin',
+        filters: [{ name: 'Minecraft skin', extensions: ['png'] }],
+        properties: ['openFile', 'multiSelections']
+    })
+    if (canceled) return []
+
+    return Promise.all(filePaths.map(async (filePath) => ({
+        name: path.basename(filePath),
+        data: await fs.readFile(filePath)
+    })))
 })
 
 app.on('ready', () => {

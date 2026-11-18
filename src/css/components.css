@@ -41,6 +41,36 @@ button:focus-visible {
     background-color: var(--bg-hover);
 }
 
+.menu-button[aria-expanded="true"] {
+    background-color: var(--bg-active);
+}
+
+/* ---------- Sous-menus ---------- */
+
+.submenu {
+    border: 1px solid var(--bg-active);
+    border-radius: var(--radius-outer);
+    background-color: var(--bg-element);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.submenu-button {
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    text-align: left;
+}
+
+.submenu-button:hover,
+.submenu-button:focus-visible {
+    background-color: var(--bg-hover);
+    outline: none;
+}
+
+.submenu-shortcut {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
 .document-title {
     font-size: 12px;
 }
@@ -200,6 +230,13 @@ button:focus-visible {
     image-rendering: pixelated;
 }
 
+/* Damier sous la texture pour voir les pixels transparents */
+.view-2d .skin-canvas.has-skin {
+    background-color: #2a2a2a;
+    background-image: conic-gradient(#333 25%, transparent 0 50%, #333 0 75%, transparent 0);
+    background-size: 16px 16px;
+}
+
 /* ---------- Liste des calques ---------- */
 
 .skin-item {
@@ -212,6 +249,17 @@ button:focus-visible {
 
 .skin-item:hover {
     background-color: var(--bg-hover);
+}
+
+.skin-item.active {
+    background-color: var(--bg-active);
+    box-shadow: inset 2px 0 0 var(--text-primary);
+}
+
+.skin-list-empty {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
 }
 
 .skin-row-btn {
@@ -233,7 +281,8 @@ button:focus-visible {
     background-color: var(--bg-surface);
 }
 
-.skin-thumb img {
+.skin-thumb img,
+.skin-thumb-canvas {
     display: block;
     width: 100%;
     height: 100%;

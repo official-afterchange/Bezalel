@@ -7,6 +7,11 @@ contextBridge.exposeInMainWorld('versions', {
     ping: () => ipcRenderer.invoke('ping')
 })
 
+contextBridge.exposeInMainWorld('skinFiles', {
+    // Renvoie [{ name, data: Uint8Array }] (tableau vide si annulé)
+    import: () => ipcRenderer.invoke('skin:import')
+})
+
 contextBridge.exposeInMainWorld('windowControls', {
     minimize: () => ipcRenderer.send('window:minimize'),
     toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),

@@ -18,7 +18,17 @@
             </div>
 
             <ul class="menu-list">
-                <li class="menu-item"><button class="menu-button" type="button">File</button></li>
+                <li class="menu-item">
+                    <button class="menu-button" type="button" aria-haspopup="menu" aria-expanded="false">File</button>
+                    <ul class="submenu" role="menu" hidden>
+                        <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-action="import-skin">
+                                <span>Import skin…</span>
+                                <span class="submenu-shortcut">Ctrl+O</span>
+                            </button>
+                        </li>
+                    </ul>
+                </li>
                 <li class="menu-item"><button class="menu-button" type="button">Edit</button></li>
                 <li class="menu-item"><button class="menu-button" type="button">Skin</button></li>
                 <li class="menu-item"><button class="menu-button" type="button">Tools</button></li>
@@ -84,19 +94,22 @@
     <div class="layout-container">
         <aside class="left-sidebar">
             <section class="panel view-2d">
-                <canvas class="skin-canvas"></canvas>
+                <canvas class="skin-canvas" width="64" height="64"></canvas>
             </section>
 
             <section class="panel image-list-container">
-                <ul class="skin-list">
-                    <li class="skin-item active">
+                <ul class="skin-list"></ul>
+                <p class="skin-list-empty">No skin yet. Use File › Import skin…</p>
+
+                <template id="skin-item-template">
+                    <li class="skin-item">
                         <button class="skin-row-btn" type="button">
                             <div class="skin-thumb">
-                                <img src="../assets/skin-icon.svg" alt="">
+                                <canvas class="skin-thumb-canvas" width="8" height="8"></canvas>
                             </div>
                             <div class="skin-info">
-                                <span class="skin-name">steve.png</span>
-                                <span class="skin-dimensions">64x64 (16x)</span>
+                                <span class="skin-name"></span>
+                                <span class="skin-dimensions"></span>
                             </div>
                         </button>
                         <span class="visibility-toggle" role="button" aria-label="toggle visibility">
@@ -105,9 +118,7 @@
                             </svg>
                         </span>
                     </li>
-                    <li class="skin-item"></li>
-                    <li class="skin-item"></li>
-                </ul>
+                </template>
             </section>
         </aside>
 

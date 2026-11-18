@@ -31,6 +31,10 @@ ul {
     list-style: none;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 /* ---------- En-tête : menus + onglets + outils ---------- */
 
 .app-header {
@@ -55,6 +59,31 @@ ul {
 .menu-list {
     display: flex;
     margin-left: 30px;
+}
+
+.menu-item {
+    position: relative;
+}
+
+.submenu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    padding: var(--padding-xs);
+    -webkit-app-region: no-drag;
+}
+
+.submenu-button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--padding-md);
+    width: 100%;
+    padding: 6px var(--padding-sm);
 }
 
 .document-title-container {
@@ -142,6 +171,11 @@ ul {
     gap: var(--space-between-element);
 }
 
+.skin-list-empty {
+    padding: var(--padding-md);
+    text-align: center;
+}
+
 /* ---------- Panneau central : vue 3D ---------- */
 
 .view-3d {
@@ -153,6 +187,11 @@ ul {
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* La texture garde ses proportions (64x64 ou ancien format 64x32) */
+.view-2d .skin-canvas {
+    object-fit: contain;
 }
 
 /* ---------- Panneau droit : couleurs + palettes ---------- */
