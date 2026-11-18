@@ -149,16 +149,23 @@
         return { h, s, dark: clamp(l - GRADIENT_RANGE), light: clamp(l + GRADIENT_RANGE) }
     }
 
-    const gradientRegion = (x, y, bounds, data) => {
+    // Zone du dégradé, quelle que soit la couleur du pixel cliqué :
+    // la sélection s'il y en a une, sinon toute la face du modèle qui contient le pixel
+    // (en 3D la face touchée, en 2D la face retrouvée dans le plan du skin)
+    const gradientRegion = (x, y, bounds, source) => {
+        const region = []
         if (selection) {
-            const region = []
             selection.mask.forEach((selected, index) => {
                 if (selected && inBounds(index % skin.width, Math.floor(index / skin.width), bounds)) region.push(index)
             })
             return region
         }
-        const target = colorAt(data, skin.width, x, y)
-        return floodRegion(x, y, bounds, (px, py) => sameColor(colorAt(data, skin.width, px, py), target))
+        const face = source === '3d' ? bounds : window.BezalelSkinLayout.faceRectAt(x, y, skin.width, skin.height)
+        if (!face) return region // zone inutilisée de la texture
+        for (let py = face.y; py < face.y + face.h; py++) {
+            for (let px = face.x; px < face.x + face.w; px++) region.push(py * skin.width + px)
+        }
+        return region
     }
 
     // Recalcule le dégradé depuis l'image de départ (aperçu en direct pendant le glisser)
@@ -265,10 +272,49 @@
         overlayCtx.setLineDash([])
     }
 
+    /* =========================================================
+       Grille de pixels de la vue 2D (bouton en haut à droite de la vue)
+       ========================================================= */
+
+    const gridCanvas = document.querySelector('.view-2d .grid-overlay')
+    const gridToggle = document.querySelector('.grid-toggle-2d')
+    const gridCtx = gridCanvas.getContext('2d')
+
+    const drawGrid = () => {
+        const w = skin?.width ?? 64, h = skin?.height ?? 64, s = OVERLAY_SCALE
+        gridCanvas.width = w * s
+        gridCanvas.height = h * s
+        gridCtx.clearRect(0, 0, gridCanvas.width, gridCanvas.height)
+        if (!skin) return
+        // Une ligne fine entre chaque pixel, plus marquée tous les 8 pixels (taille d'une face de tête).
+        // Couleurs lues dans le thème (variables.css)
+        const styles = getComputedStyle(document.documentElement)
+        const thin = styles.getPropertyValue('--grid-line').trim() || 'rgba(255, 255, 255, 0.14)'
+        const strong = styles.getPropertyValue('--grid-line-strong').trim() || 'rgba(255, 255, 255, 0.32)'
+        for (const [step, color] of [[1, thin], [8, strong]]) {
+            gridCtx.beginPath()
+            for (let x = 0; x <= w; x += step) { gridCtx.moveTo(x * s + 0.5, 0); gridCtx.lineTo(x * s + 0.5, h * s) }
+            for (let y = 0; y <= h; y += step) { gridCtx.moveTo(0, y * s + 0.5); gridCtx.lineTo(w * s, y * s + 0.5) }
+            gridCtx.strokeStyle = color
+            gridCtx.lineWidth = 1
+            gridCtx.stroke()
+        }
+    }
+
+    // Changement de thème : la grille est redessinée avec les nouvelles couleurs
+    document.addEventListener('theme:changed', drawGrid)
+
+    gridToggle.addEventListener('click', () => {
+        const on = gridToggle.getAttribute('aria-pressed') !== 'true'
+        gridToggle.setAttribute('aria-pressed', String(on))
+        gridCanvas.hidden = !on
+    })
+
     const resizeOverlay = () => {
         overlay.width = (skin?.width ?? 64) * OVERLAY_SCALE
         overlay.height = (skin?.height ?? 64) * OVERLAY_SCALE
         drawSelection()
+        drawGrid()
     }
 
     /* =========================================================
@@ -297,7 +343,7 @@
         if (current === 'gradient') {
             if (!editable(x, y)) return true
             const base = readPixels(skin)
-            const region = gradientRegion(x, y, bounds, base.data)
+            const region = gradientRegion(x, y, bounds, source)
             if (!region.length) return true
             pushUndo(skin)
             stroke = { kind: 'gradient', base, region, start: { x, y }, end: { x, y }, shades: gradientShades() }

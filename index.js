@@ -1,10 +1,93 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, screen, desktopCapturer } = require("electron");
 const path = require("node:path")
 const fs = require("node:fs/promises")
+const { existsSync } = require("node:fs")
+const { spawnSync } = require("node:child_process")
+
+/* =========================================================
+   Installation Windows (Squirrel) : associe les fichiers .bzl à Bezalel
+   pour l'utilisateur courant (HKCU, pas besoin de droits administrateur).
+   ========================================================= */
+
+const handleSquirrelEvent = () => {
+    if (process.platform !== 'win32') return false
+    const event = process.argv[1]
+    if (!event?.startsWith('--squirrel-')) return false
+
+    // Squirrel place un lanceur stable à la racine de l'installation (il survit aux mises à jour)
+    const launcher = path.resolve(path.dirname(process.execPath), '..', path.basename(process.execPath))
+    const reg = (...args) => spawnSync('reg.exe', args, { windowsHide: true })
+    const classes = 'HKCU\\Software\\Classes'
+
+    if (event === '--squirrel-install' || event === '--squirrel-updated') {
+        reg('add', `${classes}\\.bzl`, '/ve', '/d', 'Bezalel.Project', '/f')
+        reg('add', `${classes}\\Bezalel.Project`, '/ve', '/d', 'Bezalel project', '/f')
+        reg('add', `${classes}\\Bezalel.Project\\DefaultIcon`, '/ve', '/d', `"${launcher}",0`, '/f')
+        reg('add', `${classes}\\Bezalel.Project\\shell\\open\\command`, '/ve', '/d', `"${launcher}" "%1"`, '/f')
+    } else if (event === '--squirrel-uninstall') {
+        reg('delete', `${classes}\\Bezalel.Project`, '/f')
+        reg('delete', `${classes}\\.bzl`, '/f')
+    }
+    // Raccourcis du menu Démarrer / Bureau, puis l'installeur ferme l'app
+    return require('electron-squirrel-startup')
+}
+
+if (handleSquirrelEvent()) {
+    app.quit()
+} else {
+    startApp()
+}
+
+function startApp () {
 
 const { updateElectronApp } = require('update-electron-app')
 
 updateElectronApp() // ne fait rien en développement (app non empaquetée)
+
+/* =========================================================
+   Fichiers ouverts depuis le système (double-clic sur un .bzl ou un .png)
+   ========================================================= */
+
+const OPENABLE = /\.(bzl|png)$/i
+let mainWindow = null
+let pendingFiles = []
+
+const filesFromArgv = (argv) => argv
+    .slice(1)
+    .filter((arg) => !arg.startsWith('-') && OPENABLE.test(arg))
+    .map((arg) => path.resolve(arg))
+    .filter((file) => existsSync(file))
+
+const openInApp = (files) => {
+    if (!files.length) return
+    if (mainWindow && !mainWindow.webContents.isLoading()) {
+        mainWindow.webContents.send('app:open-files', files)
+    } else {
+        pendingFiles.push(...files)
+    }
+}
+
+// Un seul exemplaire de l'app : un double-clic alors qu'elle est ouverte l'envoie à la fenêtre existante
+if (!app.requestSingleInstanceLock()) {
+    app.quit()
+    return
+}
+
+app.on('second-instance', (_event, argv) => {
+    if (mainWindow) {
+        if (mainWindow.isMinimized()) mainWindow.restore()
+        mainWindow.focus()
+    }
+    openInApp(filesFromArgv(argv))
+})
+
+// macOS : fichier ouvert depuis le Finder
+app.on('open-file', (event, file) => {
+    event.preventDefault()
+    openInApp([file])
+})
+
+pendingFiles.push(...filesFromArgv(process.argv))
 
 const createWindow = () => {
   const win = new BrowserWindow({
@@ -26,6 +109,15 @@ const createWindow = () => {
   })
 
   win.loadFile(path.join(__dirname, '/src/index.html'))
+  mainWindow = win
+  win.on('closed', () => { if (mainWindow === win) mainWindow = null })
+  // Fichiers reçus au lancement : envoyés quand la page est prête
+  win.webContents.on('did-finish-load', () => {
+      if (!pendingFiles.length) return
+      const files = pendingFiles
+      pendingFiles = []
+      win.webContents.send('app:open-files', files)
+  })
 
   // Prévient l'interface quand l'état agrandi change (double-clic, raccourcis, etc.)
   win.on('maximize', () => win.webContents.send('window:maximized-changed', true))
@@ -397,3 +489,5 @@ app.on('ready', () => {
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
 })
+
+} // fin de startApp

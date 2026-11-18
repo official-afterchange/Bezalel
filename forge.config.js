@@ -30,6 +30,19 @@ module.exports = {
   ],
   packagerConfig: {
     asar: true,
+    // Fichiers de développement qui n'ont rien à faire dans l'app installée
+    ignore: [/^\/test($|\/)/, /^\/docs($|\/)/, /^\/\.github($|\/)/, /^\/\.obsidian($|\/)/, /^\/\.claude($|\/)/, /^\/\.env$/],
+    // macOS : les fichiers .bzl s'ouvrent avec Bezalel (Windows : voir handleSquirrelEvent dans index.js)
+    extendInfo: {
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: 'Bezalel project',
+          CFBundleTypeRole: 'Editor',
+          LSHandlerRank: 'Owner',
+          CFBundleTypeExtensions: ['bzl']
+        }
+      ]
+    }
   },
   rebuildConfig: {},
   makers: [
@@ -43,7 +56,9 @@ module.exports = {
     },
     {
       name: '@electron-forge/maker-deb',
-      config: {},
+      config: {
+        options: { mimeType: ['application/x-bezalel-project'] }
+      },
     },
     {
       name: '@electron-forge/maker-rpm',

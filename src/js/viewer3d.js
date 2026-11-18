@@ -59,7 +59,7 @@ const pickTexel = (event) => {
 
     // Seulement les parties visibles : avec la couche extérieure affichée, on dessine dessus
     const meshes = []
-    player.traverseVisible((obj) => { if (obj.isMesh) meshes.push(obj) })
+    player.traverseVisible((obj) => { if (obj.isMesh && !obj.userData.isGrid) meshes.push(obj) })
     const hit = raycaster.intersectObjects(meshes, false)[0]
     if (!hit?.uv) return null
 
@@ -221,32 +221,88 @@ const buildPlayer = (skin) => {
         ['leftLeg',  [4, 12, 4],    [2, 6, 0],                 legacy ? [0, 16] : [16, 48], legacy ? null : [0, 48]]
     ]
 
+    // Calque de grille posé sur chaque face (suit la visibilité de la couche qu'il recouvre)
+    const gridTexture = createGridTexture(skin.width, skin.height)
+    const gridMaterial = new THREE.MeshBasicMaterial({
+        map: gridTexture, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    })
+    // Couche extérieure : grille plus discrète (elle couvre aussi les zones transparentes)
+    const overlayGridMaterial = gridMaterial.clone()
+    overlayGridMaterial.opacity = 0.35
+    const addGrid = (mesh, material = gridMaterial) => {
+        const grid = new THREE.Mesh(mesh.geometry, material)
+        grid.userData.isGrid = true
+        grid.visible = showGrid
+        grid.renderOrder = 1
+        mesh.add(grid)
+    }
+
     const player = new THREE.Group()
     for (const [name, size, position, baseUv, overlayUv] of parts) {
+        // Le groupe est placé sur l'articulation (épaule, hanche, cou) : les animations le font pivoter
+        const pivot = PIVOTS[name]
         const part = new THREE.Group()
         part.name = name
-        part.userData.basePosition = new THREE.Vector3(...position)
+        part.userData.basePosition = new THREE.Vector3(...position).add(pivot)
         part.userData.spreadOffset = SPREAD_OFFSETS[name]
         part.position.copy(part.userData.basePosition).addScaledVector(part.userData.spreadOffset, spreadAmount)
         part.visible = partVisibility[name]
-        part.add(createPart(size, baseUv, 0, baseMaterial, texSize))
+
+        const base = createPart(size, baseUv, 0, baseMaterial, texSize)
+        base.position.copy(pivot).negate()
+        addGrid(base)
+        part.add(base)
         if (overlayUv) {
             const overlay = createPart(size, overlayUv, name === 'head' ? 0.5 : 0.25, overlayMaterial, texSize)
             overlay.name = `${name}Overlay`
             overlay.userData.isOverlay = true
             overlay.visible = showOuterLayer
+            overlay.position.copy(pivot).negate()
+            addGrid(overlay, overlayGridMaterial)
             part.add(overlay)
         }
         player.add(part)
     }
     player.userData.texture = texture
     player.userData.dispose = () => {
-        player.traverse((obj) => obj.geometry?.dispose())
+        player.traverse((obj) => { if (!obj.userData.isGrid) obj.geometry?.dispose() })
         baseMaterial.dispose()
         overlayMaterial.dispose()
+        gridMaterial.dispose()
+        overlayGridMaterial.dispose()
+        gridTexture.dispose()
         texture.dispose()
     }
     return player
+}
+
+// Articulation de chaque partie, par rapport à son centre (cou, épaules un peu sous le haut, hanches)
+const PIVOTS = {
+    head:     new THREE.Vector3(0, -4, 0),
+    body:     new THREE.Vector3(0, -6, 0),
+    rightArm: new THREE.Vector3(0, 4, 0),
+    leftArm:  new THREE.Vector3(0, 4, 0),
+    rightLeg: new THREE.Vector3(0, 6, 0),
+    leftLeg:  new THREE.Vector3(0, 6, 0)
+}
+
+// Texture de grille : un trait sur chaque bord de pixel, transparente ailleurs
+function createGridTexture (width, height) {
+    // Le modèle utilise des UV en unités 64x64 / 64x32 : la grille suit les vrais pixels du skin
+    const cell = Math.max(8, Math.floor(1024 / width))
+    const canvas = document.createElement('canvas')
+    canvas.width = width * cell
+    canvas.height = height * cell
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'
+    const line = Math.max(1, Math.round(cell / 10))
+    for (let x = 0; x <= width; x++) ctx.fillRect(x * cell - line / 2, 0, line, canvas.height)
+    for (let y = 0; y <= height; y++) ctx.fillRect(0, y * cell - line / 2, canvas.width, line)
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 8
+    return texture
 }
 
 let player = null
@@ -327,6 +383,126 @@ const animateSpread = () => {
 
 const partVisibility = { head: true, body: true, rightArm: true, leftArm: true, rightLeg: true, leftLeg: true }
 
+/* =========================================================
+   Grille de pixels en 3D (sur la couche de base comme sur la couche extérieure)
+   ========================================================= */
+
+let showGrid = false
+const gridToggle3d = document.querySelector('.grid-toggle-3d')
+gridToggle3d.addEventListener('click', () => {
+    showGrid = !showGrid
+    gridToggle3d.setAttribute('aria-pressed', String(showGrid))
+    player?.traverse((obj) => { if (obj.userData.isGrid) obj.visible = showGrid })
+    requestRender()
+})
+
+/* =========================================================
+   Animations : chaque partie pivote autour de son articulation
+   ========================================================= */
+
+const ANIMATIONS = {
+    // Respiration et léger balancement
+    idle: (t, p) => {
+        p.rightArm.rotation.z = -0.05 - 0.04 * Math.sin(t * 1.6)
+        p.leftArm.rotation.z = 0.05 + 0.04 * Math.sin(t * 1.6)
+        p.head.rotation.y = 0.12 * Math.sin(t * 0.6)
+        p.head.rotation.x = 0.04 * Math.sin(t * 1.6)
+    },
+    walk: (t, p) => {
+        const swing = Math.sin(t * 5)
+        p.rightArm.rotation.x = 0.6 * swing
+        p.leftArm.rotation.x = -0.6 * swing
+        p.rightLeg.rotation.x = -0.6 * swing
+        p.leftLeg.rotation.x = 0.6 * swing
+        p.head.rotation.y = 0.05 * swing
+    },
+    run: (t, p, root) => {
+        const swing = Math.sin(t * 9)
+        p.rightArm.rotation.x = 1.1 * swing
+        p.leftArm.rotation.x = -1.1 * swing
+        p.rightLeg.rotation.x = -1.0 * swing
+        p.leftLeg.rotation.x = 1.0 * swing
+        p.body.rotation.x = 0.12
+        p.head.rotation.x = -0.1
+        root.position.y = Math.abs(Math.cos(t * 9)) * 1.2
+    },
+    // Bras droit levé qui salue
+    wave: (t, p) => {
+        p.rightArm.rotation.z = -2.7 + 0.35 * Math.sin(t * 8)
+        p.leftArm.rotation.z = 0.06
+        p.head.rotation.z = 0.08 * Math.sin(t * 4)
+    },
+    dance: (t, p, root) => {
+        const beat = Math.sin(t * 6)
+        p.body.rotation.y = 0.25 * beat
+        p.head.rotation.z = 0.15 * beat
+        p.rightArm.rotation.z = -1.4 - 0.9 * beat
+        p.leftArm.rotation.z = 1.4 - 0.9 * beat
+        p.rightLeg.rotation.z = -0.15 * Math.max(0, beat)
+        p.leftLeg.rotation.z = 0.15 * Math.max(0, -beat)
+        root.position.y = Math.abs(Math.sin(t * 6)) * 0.8
+    }
+}
+
+const animationToggle = document.querySelector('.animation-toggle')
+const animationItems = document.querySelectorAll('.animation-menu [data-animation]')
+let currentAnimation = 'none'
+// Temps de l'animation (THREE.Timer remplace THREE.Clock, déprécié) ; recréé à chaque démarrage
+let timer = null
+
+const resetPose = () => {
+    if (!player) return
+    player.position.y = 0
+    player.children.forEach((part) => part.rotation.set(0, 0, 0))
+}
+
+// Appelée à chaque image par la boucle de rendu, avec l'horodatage de l'image
+const animationFrame = (time) => {
+    timer?.update(time)
+    if (!player) return
+    const parts = Object.fromEntries(player.children.map((part) => [part.name, part]))
+    resetPose()
+    ANIMATIONS[currentAnimation]?.(timer?.getElapsed() ?? 0, parts, player)
+    renderer.render(scene, camera)
+}
+
+const setAnimation = (name) => {
+    currentAnimation = ANIMATIONS[name] ? name : 'none'
+    const playing = currentAnimation !== 'none'
+    animationToggle.setAttribute('aria-pressed', String(playing))
+    animationToggle.dataset.tooltip = playing
+        ? `Animation: ${currentAnimation[0].toUpperCase()}${currentAnimation.slice(1)}`
+        : 'Play an animation'
+    animationItems.forEach((item) => {
+        const checked = item.dataset.animation === currentAnimation
+        item.classList.toggle('is-checked', checked)
+        item.setAttribute('aria-checked', String(checked))
+    })
+    timer?.dispose()
+    timer = null
+    if (playing) {
+        // Repart de 0 ; connect() évite un saut de temps quand la fenêtre redevient visible
+        timer = new THREE.Timer()
+        timer.connect(document)
+        renderer.setAnimationLoop(animationFrame)
+    } else {
+        renderer.setAnimationLoop(null)
+        resetPose()
+        requestRender()
+    }
+}
+
+animationToggle.addEventListener('click', (event) => {
+    event.stopPropagation()
+    openMenuButton === animationToggle ? closeMenu() : openMenu(animationToggle)
+})
+animationItems.forEach((item) => {
+    item.addEventListener('click', () => {
+        closeMenu()
+        setAnimation(item.dataset.animation)
+    })
+})
+
 document.querySelectorAll('.view-3d .body-part-toggle').forEach((button) => {
     button.addEventListener('click', () => {
         const name = button.dataset.part
@@ -384,3 +560,4 @@ new ResizeObserver(() => {
 document.addEventListener('skin:selected', (event) => showSkin(event.detail))
 
 updateCamera()
+setAnimation('none') // à la fin : tout le module (rendu compris) est initialisé

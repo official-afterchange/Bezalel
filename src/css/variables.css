@@ -1,14 +1,11 @@
-:root {
-    /* --- Fonds généraux --- */
-    --bg-app: #1e1e1e;          /* Fond global de la fenêtre */
-    --bg-layout: #242424;       /* Fond de la zone principale sous le header */
-    --bg-surface: #1a1a1a;      /* Fond des panneaux (asides, main) */
-    
-    /* --- Fonds interactifs & Éléments --- */
-    --bg-element: #2c2c2c;      /* Items de liste skin, palettes de couleurs */
-    --bg-tab: #242424;          /* Fond d'un onglet */
-    --bg-tool: #1a1a1a;         /* Fond d'un bouton d'outil */
+/* =========================================================
+   variables.css — Dimensions, espacements et thèmes de couleur
+   Thème choisi dans View › Theme (attribut data-theme sur <html>) :
+   - "neutral" (par défaut) : interface grise, sans couleur
+   - "blossom" : couleurs du skin de référence (crème, framboise, bordeaux, lie-de-vin)
+   ========================================================= */
 
+:root {
     /* --- Espacements spécifiques --- */
     --padding-layout: 13px;     /* Padding global des conteneurs */
     --space-between-element: 7px; /* Espace entre les éléments adjacents */
@@ -27,13 +24,7 @@
     --radius-inner: 3px;        /* Coins intérieurs (petits éléments) */
     --radius-outer: 5px;        /* Coins extérieurs (grands conteneurs) */
 
-    /* --- États interactifs --- */
-    --bg-hover: #333333;        /* Survol d'un élément */
-    --bg-active: #3a3a3a;       /* Élément actif / sélectionné */
-
-    /* --- Texte --- */
-    --text-primary: #f2f2f2;    /* Texte principal */
-    --text-secondary: #a6a6a6;  /* Texte secondaire (dimensions, labels) */
+    /* --- Typographie --- */
     --font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 
     /* --- Dimensions de la structure --- */
@@ -42,4 +33,113 @@
     --toolbar-height: 50px;     /* Barre d'outils */
     --sidebar-width: 275px;     /* Largeur des panneaux latéraux */
     --tool-size: 37px;          /* Taille d'un bouton d'outil */
+
+    --transition-fast: 0.12s ease; /* Transitions de survol */
+}
+
+/* =========================================================
+   Thème "Neutral" : gris, sans couleur (par défaut)
+   ========================================================= */
+
+:root,
+:root[data-theme="neutral"] {
+    color-scheme: dark;
+
+    /* Fonds généraux */
+    --bg-app: #1e1e1e;          /* Fond global de la fenêtre */
+    --bg-layout: #242424;       /* Fond de la zone principale sous le header */
+    --bg-surface: #1a1a1a;      /* Fond des panneaux (asides, main) */
+
+    /* Fonds interactifs & éléments */
+    --bg-element: #2c2c2c;      /* Items de liste skin, palettes de couleurs */
+    --bg-tab: #242424;          /* Fond d'un onglet */
+    --bg-tool: #1a1a1a;         /* Fond d'un bouton d'outil */
+    --bg-hover: #333333;        /* Survol d'un élément */
+    --bg-active: #3a3a3a;       /* Élément actif / sélectionné */
+    --button-hover: #454545;    /* Survol d'un bouton secondaire */
+    --hover-faint: rgba(255, 255, 255, 0.04); /* Survol très léger (onglets, lignes) */
+
+    /* Texte */
+    --text-primary: #f2f2f2;    /* Texte principal */
+    --text-secondary: #a6a6a6;  /* Texte secondaire (dimensions, labels) */
+    --menu-text: #d6d6d6;       /* Menus de la barre du haut */
+
+    /* Accent : blanc cassé, pour rester sans couleur */
+    --accent: #e6e6e6;          /* Outil actif, onglet actif, focus */
+    --accent-strong: #ffffff;   /* Texte / icône d'un élément accentué */
+    --accent-soft: rgba(255, 255, 255, 0.1);        /* Fond léger des éléments accentués */
+    --accent-soft-hover: rgba(255, 255, 255, 0.16);
+    --accent-border: rgba(255, 255, 255, 0.35);     /* Contour des éléments accentués */
+    --on-accent: #1a1a1a;       /* Texte posé sur l'accent */
+
+    /* Détails */
+    --border-subtle: rgba(255, 255, 255, 0.05); /* Contour discret des panneaux */
+    --inset-highlight: rgba(255, 255, 255, 0.08);
+    --toolbar-sheen: rgba(255, 255, 255, 0.06);  /* Reflet de la barre d'outils */
+    --tool-group-bg: rgba(0, 0, 0, 0.18);
+    --overlay-bg: rgba(26, 26, 26, 0.85);        /* Boutons posés sur les vues */
+    --backdrop: rgba(0, 0, 0, 0.5);              /* Fond derrière les boîtes de dialogue */
+    --shadow-rgb: 0, 0, 0;
+    --scrollbar: #4a4a4a;
+    --scrollbar-hover: #5c5c5c;
+    --folder-color: #c9c9c9;    /* Icône de dossier (sélecteur de fichiers) */
+    --checker-a: #2a2a2a;       /* Damier sous les pixels transparents */
+    --checker-b: #333333;
+    --grid-line: rgba(255, 255, 255, 0.14);      /* Grille de pixels 2D */
+    --grid-line-strong: rgba(255, 255, 255, 0.32);
+    --toggle-on: #6b6b6b;       /* Silhouette des parties du corps : affichée */
+    --toggle-on-hover: #8a8a8a;
+    --toggle-off-border: #5a5a5a;
+    --dirty-dot: #e6e6e6;       /* Rond "non enregistré" */
+}
+
+/* =========================================================
+   Thème "Blossom" : couleurs du skin de référence
+   crème #fcfcde · framboise #ce435f · bordeaux #a4344c · lie-de-vin #2c1219
+   corail #f77e69 · pêche #fdc47a · sauge #90b985 · ciel #8ec9f5
+   ========================================================= */
+
+:root[data-theme="blossom"] {
+    color-scheme: light;
+
+    --bg-app: #f3e3cf;
+    --bg-layout: #f7ecda;
+    --bg-surface: #fffbea;
+    --bg-element: #f6e4cd;
+    --bg-tab: #f7ecda;
+    --bg-tool: #fffbea;
+    --bg-hover: #f2d6c6;
+    --bg-active: #f5c8c4;
+    --button-hover: #efc0bc;
+    --hover-faint: rgba(206, 67, 95, 0.06);
+
+    --text-primary: #2c1219;
+    --text-secondary: #8b5a60;
+    --menu-text: #4a2630;
+
+    --accent: #ce435f;
+    --accent-strong: #a4344c;
+    --accent-soft: rgba(206, 67, 95, 0.14);
+    --accent-soft-hover: rgba(206, 67, 95, 0.22);
+    --accent-border: rgba(206, 67, 95, 0.45);
+    --on-accent: #fffbea;
+
+    --border-subtle: rgba(44, 18, 25, 0.09);
+    --inset-highlight: rgba(44, 18, 25, 0.1);
+    --toolbar-sheen: rgba(253, 196, 122, 0.35);
+    --tool-group-bg: rgba(164, 52, 76, 0.07);
+    --overlay-bg: rgba(255, 251, 234, 0.88);
+    --backdrop: rgba(44, 18, 25, 0.35);
+    --shadow-rgb: 90, 30, 45;
+    --scrollbar: #e2b9ad;
+    --scrollbar-hover: #d79a92;
+    --folder-color: #f2a65a;
+    --checker-a: #fbf3e1;
+    --checker-b: #f1e3cc;
+    --grid-line: rgba(44, 18, 25, 0.16);
+    --grid-line-strong: rgba(164, 52, 76, 0.45);
+    --toggle-on: #ce435f;
+    --toggle-on-hover: #a4344c;
+    --toggle-off-border: #e2b9ad;
+    --dirty-dot: #f77e69;
 }

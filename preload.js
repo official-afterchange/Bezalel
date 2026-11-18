@@ -47,6 +47,21 @@ contextBridge.exposeInMainWorld('projectFiles', {
     save: (options) => ipcRenderer.invoke('project:save', options)
 })
 
+// Fichiers ouverts depuis le système (double-clic sur un .bzl) : gardés jusqu'à ce que l'interface écoute
+let openFilesListener = null
+const queuedFiles = []
+ipcRenderer.on('app:open-files', (_event, files) => {
+    if (openFilesListener) openFilesListener(files)
+    else queuedFiles.push(...files)
+})
+
+contextBridge.exposeInMainWorld('appEvents', {
+    onOpenFiles: (callback) => {
+        openFilesListener = callback
+        if (queuedFiles.length) callback(queuedFiles.splice(0))
+    }
+})
+
 contextBridge.exposeInMainWorld('windowControls', {
     minimize: () => ipcRenderer.send('window:minimize'),
     toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),

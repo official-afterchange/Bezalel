@@ -51,7 +51,7 @@ button:focus-visible {
     border: 1px solid var(--bg-active);
     border-radius: var(--radius-outer);
     background-color: var(--bg-element);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.45);
 }
 
 .submenu-button {
@@ -114,7 +114,7 @@ button:focus-visible {
 }
 
 .tab-item:hover {
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: var(--hover-faint);
 }
 
 .tab-item.active {
@@ -205,7 +205,7 @@ button:focus-visible {
 
 .toolbar {
     background-color: var(--bg-layout);
-    background-image: linear-gradient(110deg, transparent 6%, rgba(255, 255, 255, 0.06) 9%, transparent 14%);
+    background-image: linear-gradient(110deg, transparent 6%, var(--toolbar-sheen) 9%, transparent 14%);
 }
 
 .tool-group {
@@ -320,7 +320,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 .view-3d-button {
     border: 1px solid var(--bg-element);
     border-radius: var(--radius-inner);
-    background-color: rgba(26, 26, 26, 0.85);
+    background-color: var(--overlay-bg);
     color: var(--text-secondary);
 }
 
@@ -342,8 +342,8 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 
 /* Damier sous la texture pour voir les pixels transparents */
 .view-2d .skin-canvas.has-skin {
-    background-color: #2a2a2a;
-    background-image: conic-gradient(#333 25%, transparent 0 50%, #333 0 75%, transparent 0);
+    background-color: var(--checker-a);
+    background-image: conic-gradient(var(--checker-b) 25%, transparent 0 50%, var(--checker-b) 0 75%, transparent 0);
     background-size: 16px 16px;
 }
 
@@ -453,7 +453,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 
 .color-swatch {
     background-color: var(--bg-element);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px var(--inset-highlight);
 }
 
 .color-hex-code {
@@ -745,7 +745,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 .body-part-toggles {
     border: 1px solid var(--bg-element);
     border-radius: var(--radius-outer);
-    background-color: rgba(26, 26, 26, 0.85);
+    background-color: var(--overlay-bg);
 }
 
 .body-part-toggle {
@@ -755,17 +755,17 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 
 /* Partie affichée */
 .body-part-toggle[aria-pressed="true"] {
-    background-color: #6b6b6b;
+    background-color: var(--toggle-on);
 }
 
 .body-part-toggle[aria-pressed="true"]:hover {
-    background-color: #8a8a8a;
+    background-color: var(--toggle-on-hover);
 }
 
 /* Partie masquée : seulement le contour */
 .body-part-toggle[aria-pressed="false"] {
     background-color: transparent;
-    box-shadow: inset 0 0 0 1px #5a5a5a;
+    box-shadow: inset 0 0 0 1px var(--toggle-off-border);
 }
 
 .body-part-toggle[aria-pressed="false"]:hover {
@@ -779,11 +779,11 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     border-radius: 8px;
     background-color: var(--bg-element);
     color: var(--text-primary);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 16px 48px rgba(var(--shadow-rgb), 0.55);
 }
 
 .app-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--backdrop);
 }
 
 .app-dialog[open] {
@@ -817,7 +817,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 }
 
 .app-dialog-button:hover {
-    background-color: #454545;
+    background-color: var(--button-hover);
 }
 
 .app-dialog-button.is-primary {
@@ -826,7 +826,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 }
 
 .app-dialog-button.is-primary:hover {
-    background-color: #ffffff;
+    background-color: var(--text-primary);
 }
 
 .app-dialog-button.is-primary.is-danger {
@@ -852,7 +852,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     color: var(--text-primary);
     font-size: 12px;
     line-height: 1.35;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 14px rgba(var(--shadow-rgb), 0.45);
     overflow-wrap: anywhere;
     animation: tooltip-in 0.1s ease-out;
 }
@@ -869,11 +869,11 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     border-radius: 8px;
     background-color: var(--bg-element);
     color: var(--text-primary);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 20px 60px rgba(var(--shadow-rgb), 0.6);
 }
 
 .file-picker::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--backdrop);
 }
 
 .file-picker[open] {
@@ -985,7 +985,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 }
 
 .file-picker-item:hover {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--hover-faint);
 }
 
 .file-picker-item.is-selected {
@@ -1001,7 +1001,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 }
 
 .file-picker-item.is-folder .file-picker-item-icon {
-    color: #d8b25a;
+    color: var(--folder-color);
 }
 
 /* Aperçu PNG : remplace l'icône une fois chargé */
@@ -1064,4 +1064,265 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 .app-dialog-button:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+}
+
+/* =========================================================
+   Finitions générales : accent doré, transitions, focus, défilement
+   (placées en fin de fichier : elles affinent les règles ci-dessus)
+   ========================================================= */
+
+::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+}
+
+/* Barres de défilement fines et sombres */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-color: var(--scrollbar);
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-hover);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* Transitions douces sur tout ce qui réagit au survol */
+button,
+.skin-item,
+.recent-item,
+.tab-item,
+.file-picker-item {
+    transition: background-color var(--transition-fast), color var(--transition-fast),
+        box-shadow var(--transition-fast), opacity var(--transition-fast);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(0.5px);
+}
+
+/* Focus clavier : anneau doré cohérent partout */
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* Panneaux : contour discret pour mieux les détacher du fond */
+.panel,
+.color-hex-code,
+.color-swatch {
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+/* ---------- Barre de menus ---------- */
+
+.app-name {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+.menu-button {
+    padding: 5px 10px;
+    color: var(--menu-text);
+    font-size: 15px;
+}
+
+.menu-button:hover,
+.menu-button[aria-expanded="true"] {
+    color: var(--text-primary);
+}
+
+.submenu {
+    padding: 5px;
+    box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.5), 0 0 0 1px rgba(var(--shadow-rgb), 0.3);
+}
+
+.submenu-button.is-checked {
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+/* ---------- Onglets ---------- */
+
+.tab-item.active {
+    box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab-item.is-dirty .tab-dirty-dot {
+    background-color: var(--dirty-dot);
+}
+
+.document-title-container .save-status-dot {
+    background-color: var(--dirty-dot);
+}
+
+/* ---------- Outils ---------- */
+
+.tool-group {
+    padding: 3px;
+    border-radius: var(--radius-outer);
+    background-color: var(--tool-group-bg);
+}
+
+.tool-button.active {
+    background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.tool-button.active svg {
+    fill: var(--accent-strong);
+}
+
+/* ---------- Boutons des vues 2D / 3D ---------- */
+
+.view-3d-button {
+    backdrop-filter: blur(6px);
+}
+
+.view-3d-button[aria-pressed="true"] {
+    border-color: var(--accent-border);
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+.view-2d-controls .view-3d-button {
+    width: 30px;
+    height: 30px;
+}
+
+.view-2d-controls .view-3d-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Liste des skins ---------- */
+
+.skin-item.active {
+    background-color: var(--bg-active);
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* ---------- Sélecteur de couleur ---------- */
+
+.color-mode-button.active {
+    color: var(--accent-strong);
+}
+
+/* ---------- Boîtes de dialogue et sélecteur de fichiers ---------- */
+
+.app-dialog-button.is-primary:not(.is-danger) {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.app-dialog-button.is-primary:not(.is-danger):hover {
+    background-color: var(--accent-strong);
+}
+
+.file-picker-place.active {
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+.file-picker-item.is-selected {
+    background-color: var(--accent-soft);
+}
+
+.file-picker-list:focus .file-picker-item.is-selected {
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+/* ---------- Accueil ---------- */
+
+.home-action:first-child {
+    background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.home-action:first-child:hover {
+    background-color: var(--accent-soft-hover);
+}
+
+.tab-home.active .tab-home-icon {
+    color: var(--accent);
+}
+
+/* ---------- Menu View › Theme ---------- */
+
+.submenu-heading {
+    padding: 6px var(--padding-sm) 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Aperçu de chaque thème dans le menu */
+.theme-swatch {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(var(--shadow-rgb), 0.25);
+}
+
+.theme-swatch-neutral {
+    background: linear-gradient(135deg, #f2f2f2 0 50%, #2c2c2c 50% 100%);
+}
+
+.theme-swatch-blossom {
+    background: conic-gradient(#ce435f 0 25%, #fcfcde 0 50%, #a4344c 0 75%, #fdc47a 0);
+}
+
+/* ---------- Thème Blossom : petites touches de couleur du skin ---------- */
+
+/* Barre d'onglets et barre d'outils un peu plus chaudes */
+:root[data-theme="blossom"] .tabs,
+:root[data-theme="blossom"] .menu-bar {
+    background-color: var(--bg-app);
+}
+
+:root[data-theme="blossom"] .tool-button svg {
+    fill: var(--text-primary);
+}
+
+:root[data-theme="blossom"] .tool-button.active svg {
+    fill: var(--accent-strong);
+}
+
+/* Bouton principal framboise, texte crème */
+:root[data-theme="blossom"] .app-dialog-button.is-primary:not(.is-danger) {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+:root[data-theme="blossom"] .app-dialog-button.is-primary:not(.is-danger):hover {
+    background-color: var(--accent-strong);
+}
+
+/* Accueil : touche pêche et sauge */
+:root[data-theme="blossom"] .home-title {
+    color: var(--accent-strong);
+}
+
+:root[data-theme="blossom"] .home-subtitle {
+    color: #7c9e72;
 }

@@ -182,7 +182,8 @@ ul {
     aspect-ratio: 1 / 1;
 }
 
-/* Contour de la sélection, posé exactement sur la texture (mêmes proportions) */
+/* Contour de la sélection et grille, posés exactement sur la texture (mêmes proportions) */
+.grid-overlay,
 .selection-overlay {
     position: absolute;
     inset: 0;
@@ -217,6 +218,26 @@ ul {
     flex: 1;
     display: flex;
     min-width: 0;
+}
+
+/* Bouton de grille de la vue 2D, coin supérieur droit */
+.view-2d-controls {
+    position: absolute;
+    top: var(--padding-sm);
+    right: var(--padding-sm);
+    z-index: 1;
+}
+
+/* Menu des animations : s'ouvre à gauche du bouton */
+.view-3d-menu {
+    position: relative;
+}
+
+.view-3d-menu .animation-menu {
+    top: 0;
+    left: auto;
+    right: calc(100% + var(--space-between-element));
+    min-width: 170px;
 }
 
 /* Boutons posés par-dessus la vue 3D, coin supérieur droit */
@@ -760,4 +781,10 @@ body.is-home .tool-group {
 .app-dialog-input {
     height: 34px;
     padding: 0 var(--padding-sm);
+}
+
+/* ---------- Menu View : titre de section ---------- */
+
+.submenu-heading {
+    display: block;
 }

@@ -568,6 +568,12 @@ const importSkins = async () => {
         rememberKey: 'import'
     })
     if (!paths?.length) return
+    await importPaths(paths, workspace)
+}
+
+// Importe des fichiers par leur chemin : skins dans l'onglet donné, projets .bzl dans leur propre onglet.
+// Sert à l'import (Ctrl+O) et aux fichiers ouverts depuis le système (double-clic).
+const importPaths = async (paths, workspace = activeWorkspace) => {
     let files
     try {
         files = await window.skinFiles.read(paths)
@@ -740,3 +746,6 @@ window.bezalelApp = {
 }
 
 activateWorkspace(createHome())
+
+// Double-clic sur un .bzl (ou un .png) dans l'explorateur : ouvert dans l'app
+window.appEvents?.onOpenFiles((paths) => importPaths(paths))
