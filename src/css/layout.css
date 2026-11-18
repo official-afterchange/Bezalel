@@ -542,3 +542,222 @@ body.is-home .tool-group {
     padding: 5px 8px;
     pointer-events: none;
 }
+
+/* ---------- Sélecteur de fichiers de l'app ---------- */
+
+.file-picker {
+    width: min(860px, calc(100vw - 48px));
+    height: min(560px, calc(100vh - 48px));
+    margin: auto;
+    padding: 0;
+}
+
+.file-picker[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.file-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--padding-md) var(--padding-md) var(--padding-sm) 16px;
+}
+
+.file-picker-close {
+    width: 28px;
+    height: 28px;
+}
+
+.file-picker-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-xs);
+    padding: 0 var(--padding-md) var(--padding-sm);
+}
+
+.file-picker-icon-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+}
+
+.file-picker-breadcrumb {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 var(--padding-xs);
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+}
+
+.file-picker-crumb {
+    flex-shrink: 0;
+    padding: 3px 6px;
+}
+
+.file-picker-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.file-picker-sidebar {
+    flex-shrink: 0;
+    width: 180px;
+    padding: var(--padding-sm);
+    overflow-y: auto;
+}
+
+.file-picker-sidebar-title {
+    padding: var(--padding-sm) var(--padding-sm) var(--padding-xs);
+}
+
+.file-picker-place {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-sm);
+    width: 100%;
+    padding: 6px var(--padding-sm);
+    overflow: hidden;
+    text-align: left;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.file-picker-place-icon {
+    display: flex;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.file-picker-main {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Colonnes : icône | nom | date | taille */
+.file-picker-columns {
+    display: grid;
+    grid-template-columns: 1fr 150px 80px;
+    gap: var(--padding-md);
+    padding: 6px var(--padding-md) 6px 48px;
+}
+
+.file-picker-list {
+    flex: 1;
+    min-height: 0;
+    padding: var(--padding-xs);
+    overflow-y: auto;
+}
+
+.file-picker-item {
+    display: grid;
+    grid-template-columns: 28px 1fr 150px 80px;
+    align-items: center;
+    gap: var(--padding-sm) var(--padding-md);
+    height: 36px;
+    padding: 0 var(--padding-md) 0 var(--padding-sm);
+}
+
+.file-picker-item-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+}
+
+.file-picker-item-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.file-picker-thumb {
+    position: absolute;
+    inset: 2px;
+    width: 24px;
+    height: 24px;
+}
+
+.file-picker-item-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.file-picker-item-size {
+    text-align: right;
+}
+
+.file-picker-message {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    pointer-events: none;
+}
+
+.file-picker-footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--padding-sm);
+    padding: var(--padding-md) 16px 16px;
+}
+
+.file-picker-name-row {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-md);
+    min-width: 0;
+}
+
+.file-picker-label {
+    flex-shrink: 0;
+    width: 64px;
+}
+
+.file-picker-name {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 var(--padding-sm);
+}
+
+.file-picker-filter {
+    height: 32px;
+    padding: 0 var(--padding-sm);
+}
+
+.file-picker-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: var(--space-between-element);
+}
+
+.file-picker-spacer {
+    flex: 1;
+}
+
+.file-picker-system {
+    padding: 6px var(--padding-sm);
+}
+
+.app-dialog-input {
+    height: 34px;
+    padding: 0 var(--padding-sm);
+}

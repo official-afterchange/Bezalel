@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./css/components.css">
     <script src="./js/dialog.js" defer></script>
     <script src="./js/tooltips.js" defer></script>
+    <script src="./js/file-picker.js" defer></script>
     <script src="./js/renderer.js" defer></script>
     <script src="./js/color-picker.js" defer></script>
     <script src="./js/tools.js" defer></script>
@@ -298,12 +299,70 @@
         <form class="app-dialog-form" method="dialog">
             <h2 class="app-dialog-title" id="app-dialog-title"></h2>
             <p class="app-dialog-message"></p>
+            <input class="app-dialog-input" type="text" spellcheck="false" hidden>
             <div class="app-dialog-actions">
                 <button class="app-dialog-button" type="submit" value="cancel">Cancel</button>
                 <button class="app-dialog-button is-primary" type="submit" value="confirm">OK</button>
             </div>
         </form>
     </dialog>
+
+    <!-- Sélecteur de fichiers de l'app (ouvrir / enregistrer / exporter), voir file-picker.js -->
+    <dialog class="file-picker" aria-labelledby="file-picker-title">
+        <div class="file-picker-header">
+            <h2 class="file-picker-title" id="file-picker-title"></h2>
+            <button class="file-picker-close" type="button" aria-label="Cancel" title="Cancel (Esc)">&times;</button>
+        </div>
+
+        <div class="file-picker-toolbar">
+            <button class="file-picker-icon-button file-picker-up" type="button" aria-label="Up one folder" title="Up one folder (Backspace)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20V7.8l-5.6 5.6L4 12l8-8 8 8-1.4 1.4L13 7.8V20h-2z"/></svg>
+            </button>
+            <nav class="file-picker-breadcrumb" aria-label="Current folder"></nav>
+            <button class="file-picker-icon-button file-picker-new-folder" type="button" aria-label="New folder" title="New folder">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v12h16V8h-8.8l-2-2H4zm7 3h2v2h2v2h-2v2h-2v-2H9v-2h2V9z"/></svg>
+            </button>
+        </div>
+
+        <div class="file-picker-body">
+            <aside class="file-picker-sidebar">
+                <p class="file-picker-sidebar-title">Places</p>
+                <ul class="file-picker-places"></ul>
+                <p class="file-picker-sidebar-title">Drives</p>
+                <ul class="file-picker-drives"></ul>
+            </aside>
+            <div class="file-picker-main">
+                <div class="file-picker-columns" aria-hidden="true">
+                    <span>Name</span><span>Date modified</span><span>Size</span>
+                </div>
+                <ul class="file-picker-list" role="listbox" tabindex="0" aria-label="Files"></ul>
+                <p class="file-picker-message" hidden></p>
+            </div>
+        </div>
+
+        <div class="file-picker-footer">
+            <label class="file-picker-name-row">
+                <span class="file-picker-label">File name</span>
+                <input class="file-picker-name" type="text" spellcheck="false" autocomplete="off">
+            </label>
+            <select class="file-picker-filter" aria-label="File type"></select>
+            <div class="file-picker-actions">
+                <button class="file-picker-system" type="button" title="Use the system file explorer instead">System explorer…</button>
+                <span class="file-picker-spacer"></span>
+                <button class="app-dialog-button file-picker-cancel" type="button">Cancel</button>
+                <button class="app-dialog-button is-primary file-picker-confirm" type="button">Open</button>
+            </div>
+        </div>
+    </dialog>
+
+    <template id="file-picker-item-template">
+        <li class="file-picker-item" role="option" aria-selected="false">
+            <span class="file-picker-item-icon"></span>
+            <span class="file-picker-item-name"></span>
+            <span class="file-picker-item-date"></span>
+            <span class="file-picker-item-size"></span>
+        </li>
+    </template>
 
     <!-- Page d'accueil : contenu du premier onglet (non fermable) -->
     <main class="home-view" hidden>

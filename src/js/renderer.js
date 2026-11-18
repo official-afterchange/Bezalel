@@ -452,6 +452,15 @@ const serializeWorkspace = async (workspace) => JSON.stringify({
     })))
 }, null, 2)
 
+// Dossier d'un chemin (C:\Skins\a.bzl → C:\Skins ; C:\a.bzl → C:\)
+const dirnameOf = (filePath) => {
+    const dir = filePath.replace(/[\\/][^\\/]*$/, '')
+    return /^[a-z]:$/i.test(dir) ? `${dir}\\` : (dir || '/')
+}
+
+const cleanIpcError = (error) => String(error?.message ?? error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+
+// Ctrl+S : réécrit le fichier de l'onglet ; sélecteur de fichiers la 1re fois ou pour "Enregistrer sous"
 const saveWorkspace = async ({ saveAs = false } = {}) => {
     closeMenu()
     if (!window.projectFiles) return
@@ -459,13 +468,28 @@ const saveWorkspace = async ({ saveAs = false } = {}) => {
     if (workspace.isHome) return // rien à enregistrer sur l'accueil
     const savedRevision = workspace.revision
 
-    const result = await window.projectFiles.save({
-        filePath: workspace.filePath,
-        defaultName: workspace.title,
-        content: await serializeWorkspace(workspace),
-        saveAs
-    })
-    if (!result || !workspaces.includes(workspace)) return
+    let filePath = saveAs ? null : workspace.filePath
+    if (!filePath) {
+        filePath = await bezalelFilePicker.open({
+            mode: 'save',
+            title: saveAs ? 'Save tab as' : 'Save tab',
+            confirmLabel: 'Save',
+            filters: [{ name: 'Bezalel project', extensions: ['bzl'] }],
+            defaultName: `${workspace.title}.bzl`,
+            defaultDir: workspace.filePath ? dirnameOf(workspace.filePath) : undefined,
+            rememberKey: 'project'
+        })
+        if (!filePath) return
+    }
+
+    let result
+    try {
+        result = await window.projectFiles.save({ filePath, content: await serializeWorkspace(workspace) })
+    } catch (error) {
+        bezalelDialog.alert({ title: 'Could not save the tab', message: cleanIpcError(error) })
+        return
+    }
+    if (!workspaces.includes(workspace)) return
 
     workspace.filePath = result.filePath
     workspace.title = result.name
@@ -531,7 +555,26 @@ const importSkins = async () => {
 
     // Les skins vont dans l'onglet actif au moment de l'import, même si on change d'onglet entre-temps
     let workspace = activeWorkspace
-    const files = await window.skinFiles.import()
+    const paths = await bezalelFilePicker.open({
+        mode: 'open',
+        title: 'Import skin or project',
+        confirmLabel: 'Import',
+        multiple: true,
+        filters: [
+            { name: 'Skins and Bezalel projects', extensions: ['png', 'bzl'] },
+            { name: 'Minecraft skin', extensions: ['png'] },
+            { name: 'Bezalel project', extensions: ['bzl'] }
+        ],
+        rememberKey: 'import'
+    })
+    if (!paths?.length) return
+    let files
+    try {
+        files = await window.skinFiles.read(paths)
+    } catch (error) {
+        bezalelDialog.alert({ title: 'Could not read the files', message: cleanIpcError(error) })
+        return
+    }
     const errors = []
     let lastImported = null
 
@@ -609,11 +652,21 @@ const exportSkin = async () => {
         return
     }
     if (!window.skinFiles?.export) return
-    const blob = await new Promise((resolve) => skin.texture.toBlob(resolve, 'image/png'))
-    await window.skinFiles.export({
-        defaultName: skin.name.replace(/\.png$/i, ''),
-        data: new Uint8Array(await blob.arrayBuffer())
+    const filePath = await bezalelFilePicker.open({
+        mode: 'save',
+        title: 'Export skin as PNG',
+        confirmLabel: 'Export',
+        filters: [{ name: 'PNG image', extensions: ['png'] }],
+        defaultName: /\.png$/i.test(skin.name) ? skin.name : `${skin.name}.png`,
+        rememberKey: 'export'
     })
+    if (!filePath) return
+    const blob = await new Promise((resolve) => skin.texture.toBlob(resolve, 'image/png'))
+    try {
+        await window.skinFiles.export({ filePath, data: new Uint8Array(await blob.arrayBuffer()) })
+    } catch (error) {
+        bezalelDialog.alert({ title: 'Could not export the skin', message: cleanIpcError(error) })
+    }
 }
 
 const actions = {

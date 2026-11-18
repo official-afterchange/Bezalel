@@ -229,66 +229,155 @@ ipcMain.handle('palettes:save', async (_event, palettes) => {
     await writeJson(PALETTES_FILE, clean)
 })
 
-// Import : skins (.png) et projets Bezalel (.bzl), renvoie le contenu des fichiers choisis
-ipcMain.handle('skin:import', async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-        title: 'Import skin or project',
-        filters: [
-            { name: 'Skins and Bezalel projects', extensions: ['png', 'bzl'] },
-            { name: 'Minecraft skin', extensions: ['png'] },
-            { name: 'Bezalel project', extensions: ['bzl'] }
-        ],
-        properties: ['openFile', 'multiSelections']
-    })
-    if (canceled) return []
+/* =========================================================
+   Fichiers : le sélecteur de fichiers de l'app (file-picker.js) parcourt les dossiers ici.
+   Lecture limitée aux .png / .bzl, écriture limitée à .png (export) et .bzl (projet).
+   ========================================================= */
 
-    return Promise.all(filePaths.map(async (filePath) => {
-        if (path.extname(filePath).toLowerCase() === PROJECT_EXTENSION) knownProjectPaths.add(filePath)
-        return {
-            name: path.basename(filePath),
-            path: filePath,
-            data: await fs.readFile(filePath)
+const READABLE_EXTENSIONS = ['.png', PROJECT_EXTENSION]
+const HIDDEN_NAMES = new Set(['desktop.ini', 'thumbs.db', 'ntuser.dat', 'system volume information', '$recycle.bin'])
+const LIST_LIMIT = 2000
+
+const extOf = (filePath) => path.extname(filePath).toLowerCase()
+
+const assertAbsolute = (filePath, extensions) => {
+    if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid path')
+    if (extensions && !extensions.includes(extOf(filePath))) throw new Error('File type not allowed')
+    return path.resolve(filePath)
+}
+
+// Chemin découpé pour le fil d'Ariane : C: › Users › Admin › Documents
+const pathSegments = (dir) => {
+    const { root } = path.parse(dir)
+    const segments = [{ name: root.replace(/[\\/]+$/, '') || root, path: root }]
+    let current = root
+    for (const part of dir.slice(root.length).split(/[\\/]/).filter(Boolean)) {
+        current = path.join(current, part)
+        segments.push({ name: part, path: current })
+    }
+    return segments
+}
+
+// Raccourcis du panneau de gauche : dossiers de l'utilisateur + disques
+ipcMain.handle('fs:places', async () => {
+    const exists = (p) => fs.access(p).then(() => true, () => false)
+    const folders = [
+        ['Desktop', 'desktop'], ['Documents', 'documents'], ['Downloads', 'downloads'],
+        ['Pictures', 'pictures'], ['Home', 'home']
+    ]
+    const places = []
+    for (const [name, key] of folders) {
+        try {
+            const p = app.getPath(key)
+            if (await exists(p)) places.push({ name, path: p, kind: key })
+        } catch {}
+    }
+
+    const drives = []
+    if (process.platform === 'win32') {
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+        const found = await Promise.all(letters.map(async (l) => ((await exists(`${l}:\\`)) ? l : null)))
+        for (const l of found.filter(Boolean)) drives.push({ name: `${l}:`, path: `${l}:\\`, kind: 'drive' })
+    } else {
+        drives.push({ name: '/', path: '/', kind: 'drive' })
+        if (process.platform === 'darwin') {
+            const volumes = await fs.readdir('/Volumes').catch(() => [])
+            for (const v of volumes) drives.push({ name: v, path: path.join('/Volumes', v), kind: 'drive' })
         }
+    }
+    return { places, drives }
+})
+
+// Contenu d'un dossier : sous-dossiers + fichiers des extensions demandées
+ipcMain.handle('fs:list', async (_event, dirPath, { extensions = [] } = {}) => {
+    const dir = assertAbsolute(dirPath)
+    const wanted = extensions.map((e) => `.${String(e).toLowerCase().replace(/^\./, '')}`)
+    const dirents = await fs.readdir(dir, { withFileTypes: true })
+
+    const entries = (await Promise.all(dirents.slice(0, LIST_LIMIT * 2).map(async (d) => {
+        const name = d.name
+        if (name.startsWith('.') || name.startsWith('~$') || HIDDEN_NAMES.has(name.toLowerCase())) return null
+        const full = path.join(dir, name)
+        try {
+            const stat = await fs.stat(full) // suit les raccourcis symboliques
+            const isDir = stat.isDirectory()
+            if (!isDir && !wanted.includes(extOf(name))) return null
+            return { name, path: full, isDir, size: isDir ? null : stat.size, mtime: stat.mtimeMs }
+        } catch {
+            return null // dossier protégé, lien cassé...
+        }
+    }))).filter(Boolean)
+
+    entries.sort((a, b) => (a.isDir !== b.isDir ? (a.isDir ? -1 : 1)
+        : a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })))
+
+    const parent = path.dirname(dir)
+    return {
+        path: dir,
+        parent: parent !== dir ? parent : null,
+        segments: pathSegments(dir),
+        separator: path.sep,
+        entries: entries.slice(0, LIST_LIMIT),
+        truncated: entries.length > LIST_LIMIT
+    }
+})
+
+ipcMain.handle('fs:mkdir', async (_event, parentDir, name) => {
+    const parent = assertAbsolute(parentDir)
+    const clean = String(name ?? '').trim()
+    if (!clean || clean === '.' || clean === '..' || /[<>:"/\\|?*\x00-\x1f]/.test(clean) || clean.length > 200) {
+        throw new Error('This folder name is not allowed.')
+    }
+    const target = path.join(parent, clean)
+    await fs.mkdir(target)
+    return target
+})
+
+// Petit aperçu des PNG dans la liste (fichiers de 2 Mo maximum)
+ipcMain.handle('fs:thumbnail', async (_event, filePath) => {
+    const target = assertAbsolute(filePath, ['.png'])
+    const stat = await fs.stat(target)
+    if (stat.size > 2 * 1024 * 1024) return null
+    return fs.readFile(target)
+})
+
+// Lecture des fichiers choisis dans le sélecteur (skins et projets)
+ipcMain.handle('fs:read-files', async (_event, filePaths) => {
+    if (!Array.isArray(filePaths)) throw new Error('Invalid file list')
+    return Promise.all(filePaths.slice(0, 200).map(async (filePath) => {
+        const target = assertAbsolute(filePath, READABLE_EXTENSIONS)
+        if (extOf(target) === PROJECT_EXTENSION) knownProjectPaths.add(target)
+        return { name: path.basename(target), path: target, data: await fs.readFile(target) }
     }))
 })
 
-// Export d'un skin en PNG : toujours via le dialogue d'enregistrement
-ipcMain.handle('skin:export', async (event, { defaultName, data }) => {
-    if (!(data instanceof Uint8Array)) throw new Error('Invalid PNG data')
+// Explorateur du système, en secours depuis le sélecteur de l'app
+ipcMain.handle('dialog:system', async (event, { mode, title, filters, defaultPath, multiple }) => {
     const win = BrowserWindow.fromWebContents(event.sender)
-    const result = await dialog.showSaveDialog(win, {
-        title: 'Export skin as PNG',
-        defaultPath: `${defaultName || 'skin'}.png`,
-        filters: [{ name: 'PNG image', extensions: ['png'] }],
-        properties: ['showOverwriteConfirmation']
+    const options = { title, filters, defaultPath: typeof defaultPath === 'string' ? defaultPath : undefined }
+    if (mode === 'save') {
+        const result = await dialog.showSaveDialog(win, { ...options, properties: ['showOverwriteConfirmation'] })
+        return result.canceled || !result.filePath ? [] : [result.filePath]
+    }
+    const result = await dialog.showOpenDialog(win, {
+        ...options,
+        properties: ['openFile', ...(multiple ? ['multiSelections'] : [])]
     })
-    if (result.canceled || !result.filePath) return null
-    let target = result.filePath
-    if (path.extname(target).toLowerCase() !== '.png') target += '.png'
+    return result.canceled ? [] : result.filePaths
+})
+
+// Export d'un skin en PNG, vers le chemin choisi dans le sélecteur
+ipcMain.handle('skin:export', async (_event, { filePath, data }) => {
+    if (!(data instanceof Uint8Array)) throw new Error('Invalid PNG data')
+    const target = assertAbsolute(filePath, ['.png'])
     await fs.writeFile(target, data)
     return target
 })
 
-// Enregistrement d'un onglet en .bzl. Ouvre le dialogue si l'onglet n'a pas encore
-// de fichier (ou pour "Enregistrer sous"), sinon réécrit le même fichier.
-ipcMain.handle('project:save', async (event, { filePath, defaultName, content, saveAs }) => {
+// Enregistrement d'un onglet en .bzl, vers le chemin choisi dans le sélecteur
+ipcMain.handle('project:save', async (_event, { filePath, content }) => {
     if (typeof content !== 'string') throw new Error('Invalid project content')
-
-    let target = !saveAs && knownProjectPaths.has(filePath) ? filePath : null
-    if (!target) {
-        const win = BrowserWindow.fromWebContents(event.sender)
-        const result = await dialog.showSaveDialog(win, {
-            title: 'Save tab',
-            defaultPath: filePath || `${defaultName || 'Untitled'}${PROJECT_EXTENSION}`,
-            filters: [{ name: 'Bezalel project', extensions: ['bzl'] }],
-            properties: ['showOverwriteConfirmation']
-        })
-        if (result.canceled || !result.filePath) return null
-        target = result.filePath
-        if (path.extname(target).toLowerCase() !== PROJECT_EXTENSION) target += PROJECT_EXTENSION
-    }
-
+    const target = assertAbsolute(filePath, [PROJECT_EXTENSION])
     await fs.writeFile(target, content, 'utf8')
     knownProjectPaths.add(target)
     return { filePath: target, name: path.basename(target, path.extname(target)) }

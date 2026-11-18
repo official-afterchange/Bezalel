@@ -861,3 +861,207 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
+
+/* ---------- Sélecteur de fichiers de l'app ---------- */
+
+.file-picker {
+    border: 1px solid var(--bg-active);
+    border-radius: 8px;
+    background-color: var(--bg-element);
+    color: var(--text-primary);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.file-picker::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.file-picker[open] {
+    animation: dialog-in 0.12s ease-out;
+}
+
+.file-picker-title {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.file-picker-close,
+.file-picker-icon-button,
+.file-picker-crumb,
+.file-picker-place,
+.file-picker-system {
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+}
+
+.file-picker-close {
+    font-size: 18px;
+}
+
+.file-picker-close:hover,
+.file-picker-icon-button:hover:not(:disabled),
+.file-picker-crumb:hover,
+.file-picker-place:hover,
+.file-picker-system:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.file-picker-icon-button svg,
+.file-picker-place-icon svg,
+.file-picker-item-icon svg {
+    fill: currentColor;
+}
+
+.file-picker-icon-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.file-picker-place-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.file-picker-icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.file-picker-breadcrumb {
+    border-radius: var(--radius-inner);
+    background-color: var(--bg-surface);
+    font-size: 12px;
+}
+
+.file-picker-crumb[aria-current="location"] {
+    color: var(--text-primary);
+}
+
+.file-picker-crumb-separator {
+    color: var(--text-secondary);
+    opacity: 0.6;
+}
+
+.file-picker-body {
+    border-top: 1px solid var(--bg-active);
+    border-bottom: 1px solid var(--bg-active);
+    background-color: var(--bg-surface);
+}
+
+.file-picker-sidebar {
+    border-right: 1px solid var(--bg-active);
+}
+
+.file-picker-sidebar-title,
+.file-picker-columns {
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.file-picker-place {
+    font-size: 13px;
+}
+
+.file-picker-place.active {
+    background-color: var(--bg-active);
+    color: var(--text-primary);
+}
+
+.file-picker-columns {
+    border-bottom: 1px solid var(--bg-element);
+}
+
+.file-picker-list:focus {
+    outline: none;
+}
+
+.file-picker-item {
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    cursor: default;
+}
+
+.file-picker-item:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.file-picker-item.is-selected {
+    background-color: var(--bg-active);
+}
+
+.file-picker-list:focus .file-picker-item.is-selected {
+    box-shadow: inset 0 0 0 1px var(--text-secondary);
+}
+
+.file-picker-item-icon {
+    color: var(--text-secondary);
+}
+
+.file-picker-item.is-folder .file-picker-item-icon {
+    color: #d8b25a;
+}
+
+/* Aperçu PNG : remplace l'icône une fois chargé */
+.file-picker-thumb {
+    border-radius: var(--radius-inner);
+    image-rendering: pixelated;
+    opacity: 0;
+}
+
+.file-picker-item-icon.has-thumbnail svg {
+    visibility: hidden;
+}
+
+.file-picker-item-icon.has-thumbnail .file-picker-thumb {
+    opacity: 1;
+}
+
+.file-picker-item-date,
+.file-picker-item-size {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.file-picker-message {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.file-picker-label {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.file-picker-name,
+.file-picker-filter,
+.app-dialog-input {
+    border: 1px solid var(--bg-active);
+    border-radius: var(--radius-inner);
+    outline: none;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+}
+
+.file-picker-name:focus,
+.file-picker-filter:focus,
+.app-dialog-input:focus {
+    border-color: var(--text-secondary);
+}
+
+.file-picker-filter option {
+    background-color: var(--bg-element);
+}
+
+.file-picker-system {
+    font-size: 12px;
+}
+
+.app-dialog-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

@@ -36,6 +36,9 @@
     }
 
     const place = (element) => {
+        // Dans une boîte modale (sélecteur de fichiers...), l'infobulle doit être dedans pour passer au-dessus
+        const host = element.closest('dialog[open]') ?? document.body
+        if (tooltip.parentElement !== host) host.append(tooltip)
         const rect = element.getBoundingClientRect()
         tooltip.style.left = '0px'
         tooltip.style.top = '0px'

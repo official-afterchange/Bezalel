@@ -8,10 +8,20 @@ contextBridge.exposeInMainWorld('versions', {
 })
 
 contextBridge.exposeInMainWorld('skinFiles', {
-    // Renvoie [{ name, path, data: Uint8Array }] (tableau vide si annulé)
-    import: () => ipcRenderer.invoke('skin:import'),
-    // options : { defaultName, data: Uint8Array (PNG) } → chemin enregistré ou null si annulé
+    // Lit les fichiers choisis dans le sélecteur → [{ name, path, data: Uint8Array }]
+    read: (filePaths) => ipcRenderer.invoke('fs:read-files', filePaths),
+    // options : { filePath, data: Uint8Array (PNG) } → chemin écrit
     export: (options) => ipcRenderer.invoke('skin:export', options)
+})
+
+// Parcours des dossiers pour le sélecteur de fichiers de l'app (file-picker.js)
+contextBridge.exposeInMainWorld('fileSystem', {
+    places: () => ipcRenderer.invoke('fs:places'),
+    list: (dirPath, options) => ipcRenderer.invoke('fs:list', dirPath, options),
+    mkdir: (parentDir, name) => ipcRenderer.invoke('fs:mkdir', parentDir, name),
+    thumbnail: (filePath) => ipcRenderer.invoke('fs:thumbnail', filePath),
+    // Explorateur du système en secours → liste de chemins (vide si annulé)
+    systemDialog: (options) => ipcRenderer.invoke('dialog:system', options)
 })
 
 contextBridge.exposeInMainWorld('recentProjects', {
@@ -33,7 +43,7 @@ contextBridge.exposeInMainWorld('appPalettes', {
 })
 
 contextBridge.exposeInMainWorld('projectFiles', {
-    // options : { filePath, defaultName, content, saveAs } → { filePath, name } ou null si annulé
+    // options : { filePath, content } → { filePath, name }
     save: (options) => ipcRenderer.invoke('project:save', options)
 })
 
