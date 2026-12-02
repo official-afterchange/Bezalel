@@ -7,22 +7,22 @@
     const read = () => {
         try {
             const saved = localStorage.getItem(STORAGE_KEY)
-            return THEMES.includes(saved) ? saved : 'neutral'
+            return saved && THEMES.includes(saved) ? saved : 'neutral'
         } catch {
             return 'neutral'
         }
     }
 
-    const apply = (theme) => {
+    const apply = (theme: string) => {
         document.documentElement.dataset.theme = theme
-        document.querySelectorAll('[data-theme-choice]').forEach((item) => {
+        document.querySelectorAll<HTMLElement>('[data-theme-choice]').forEach((item) => {
             const checked = item.dataset.themeChoice === theme
             item.classList.toggle('is-checked', checked)
             item.setAttribute('aria-checked', String(checked))
         })
     }
 
-    const set = (theme) => {
+    const set = (theme: string) => {
         if (!THEMES.includes(theme)) return
         try { localStorage.setItem(STORAGE_KEY, theme) } catch {}
         apply(theme)
@@ -33,10 +33,10 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         apply(read())
-        document.querySelectorAll('[data-theme-choice]').forEach((item) => {
+        document.querySelectorAll<HTMLElement>('[data-theme-choice]').forEach((item) => {
             item.addEventListener('click', () => {
-                if (typeof closeMenu === 'function') closeMenu() // défini dans renderer.js
-                set(item.dataset.themeChoice)
+                if (typeof closeMenu === 'function') closeMenu() // défini dans renderer.ts
+                set(item.dataset.themeChoice ?? '')
             })
         })
     })

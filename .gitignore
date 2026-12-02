@@ -53,3 +53,5 @@ coverage/
 .DS_Store
 Thumbs.db
 Desktop.ini
+# TypeScript compilé (npm run build)
+src/js/

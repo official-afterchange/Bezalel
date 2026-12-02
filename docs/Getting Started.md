@@ -49,31 +49,34 @@ git --version
 
 ## Running the app
 
-### Development mode
-
-Starts the app with hot reload:
-
-```bash
-npm run dev
-```
-
-### Preview / production mode
-
-Runs the local build:
+The interface and the main process are written in TypeScript. `npm start` compiles them, then launches the app:
 
 ```bash
 npm start
 ```
 
+## Running the tests
+
+```bash
+npm test             # type check + unit tests + smoke test
+npm run test:unit    # unit tests only (fast, no Electron)
+npm run test:smoke   # launches the real app and checks its main features
+```
+
+On Linux without a screen, run the smoke test with `xvfb-run -a npm run test:smoke`.
+
 ## Building the app
 
-To generate a standalone executable or installer (`.exe`, `.dmg`, `.AppImage`):
+To generate the installers for your platform (the TypeScript is compiled automatically first):
 
-| Command               | Target        |
-| --------------------- | ------------- |
-| `npm run build`       | All platforms |
-| `npm run build:win`   | Windows       |
-| `npm run build:mac`   | macOS         |
-| `npm run build:linux` | Linux         |
+```bash
+npm run make
+```
 
-The generated files are placed in the `dist/` folder.
+| Platform | Output |
+| -------- | ------ |
+| Windows  | Squirrel installer (`.exe`) |
+| macOS    | `.zip` containing the `.app` |
+| Linux    | `.deb` and `.rpm` packages |
+
+The generated files are placed in the `out/make/` folder. The CI builds all three platforms on every push (see the "Actions" tab of the repository).

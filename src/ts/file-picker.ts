@@ -4,25 +4,24 @@
 // filters : [{ name: 'PNG image', extensions: ['png'] }, ...]
 // Le bouton "System explorer…" ouvre l'explorateur du système pour les cas particuliers.
 ;(() => {
-    const dialog = document.querySelector('.file-picker')
-    const titleEl = dialog.querySelector('.file-picker-title')
-    const breadcrumb = dialog.querySelector('.file-picker-breadcrumb')
-    const upButton = dialog.querySelector('.file-picker-up')
-    const newFolderButton = dialog.querySelector('.file-picker-new-folder')
-    const placesList = dialog.querySelector('.file-picker-places')
-    const drivesList = dialog.querySelector('.file-picker-drives')
-    const list = dialog.querySelector('.file-picker-list')
-    const message = dialog.querySelector('.file-picker-message')
-    const nameInput = dialog.querySelector('.file-picker-name')
-    const nameLabel = dialog.querySelector('.file-picker-label')
-    const filterSelect = dialog.querySelector('.file-picker-filter')
-    const systemButton = dialog.querySelector('.file-picker-system')
-    const cancelButton = dialog.querySelector('.file-picker-cancel')
-    const confirmButton = dialog.querySelector('.file-picker-confirm')
-    const closeButton = dialog.querySelector('.file-picker-close')
-    const itemTemplate = document.querySelector('#file-picker-item-template')
+    const dialog = $<HTMLDialogElement>('.file-picker')
+    const titleEl = $('.file-picker-title', dialog)
+    const breadcrumb = $('.file-picker-breadcrumb', dialog)
+    const upButton = $<HTMLButtonElement>('.file-picker-up', dialog)
+    const newFolderButton = $<HTMLButtonElement>('.file-picker-new-folder', dialog)
+    const placesList = $('.file-picker-places', dialog)
+    const drivesList = $('.file-picker-drives', dialog)
+    const list = $('.file-picker-list', dialog)
+    const message = $('.file-picker-message', dialog)
+    const nameInput = $<HTMLInputElement>('.file-picker-name', dialog)
+    const nameLabel = $('.file-picker-label', dialog)
+    const filterSelect = $<HTMLSelectElement>('.file-picker-filter', dialog)
+    const systemButton = $<HTMLButtonElement>('.file-picker-system', dialog)
+    const cancelButton = $<HTMLButtonElement>('.file-picker-cancel', dialog)
+    const confirmButton = $<HTMLButtonElement>('.file-picker-confirm', dialog)
+    const closeButton = $<HTMLButtonElement>('.file-picker-close', dialog)
 
-    const ICONS = {
+    const ICONS: Record<string, string> = {
         folder: '<svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5z"/></svg>',
         project: '<svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.5 8 12 11.6 5.5 8 12 4.3zM5 9.7l6 3.3v6.6l-6-3.3V9.7zm8 9.9V13l6-3.3v6.6l-6 3.3z"/></svg>',
         image: '<svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v10.6l4-4 3 3 4-5 3 3.7V6H5zm4 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>',
@@ -34,38 +33,42 @@
         drive: '<svg viewBox="0 0 24 24"><path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1 2v8h14V8H5zm11 3h2v2h-2v-2z"/></svg>'
     }
 
-    let options = null
-    let resolveCurrent = null
-    let listing = null      // { path, parent, segments, separator, entries }
-    let selected = []       // chemins sélectionnés (dans l'ordre d'affichage)
-    let anchorIndex = -1    // point de départ des sélections avec Maj
-    let navigationId = 0
-    let places = null
-    let lastFileName = ''   // enregistrement : dernier nom de fichier tapé (pas un chemin)
+    type Options = Required<Pick<FilePickerOptions, 'mode' | 'filters' | 'multiple'>> & FilePickerOptions
+    type Result = string | string[] | null
 
-    const looksLikePath = (text) => /^([a-z]:[\\/]|[\\/])/i.test(text)
+    let options: Options = { mode: 'open', filters: [], multiple: false }
+    let resolveCurrent: ((value: Result) => void) | null = null
+    let listing: FsListing | null = null
+    let selected: string[] = []  // chemins sélectionnés (dans l'ordre d'affichage)
+    let anchorIndex = -1         // point de départ des sélections avec Maj
+    let navigationId = 0
+    let places: { places: Place[]; drives: Place[] } | null = null
+    let lastFileName = ''        // enregistrement : dernier nom de fichier tapé (pas un chemin)
+
+    const looksLikePath = (text: string) => /^([a-z]:[\\/]|[\\/])/i.test(text)
 
     const storageKey = () => `bezalel.lastDir.${options.rememberKey ?? options.mode}`
-    const currentFilter = () => options.filters[Number(filterSelect.value) || 0] ?? { extensions: [] }
+    const currentFilter = (): FileFilter => options.filters[Number(filterSelect.value) || 0] ?? { name: '', extensions: [] }
     const defaultExtension = () => currentFilter().extensions[0]
+    const entryOf = (filePath: string) => listing?.entries.find((e) => e.path === filePath)
 
     /* =========================================================
        Mise en forme
        ========================================================= */
 
-    const formatSize = (bytes) => {
+    const formatSize = (bytes: number | null) => {
         if (bytes == null) return ''
         if (bytes < 1024) return `${bytes} B`
         if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
         return `${(bytes / 1024 / 1024).toFixed(1)} MB`
     }
 
-    const formatDate = (ms) => new Date(ms).toLocaleString([], {
+    const formatDate = (ms: number) => new Date(ms).toLocaleString([], {
         day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
     })
 
-    const joinPath = (dir, name) => (/[\\/]$/.test(dir) ? dir + name : dir + (listing?.separator ?? '\\') + name)
-    const hasExtension = (name, ext) => name.toLowerCase().endsWith(`.${ext}`)
+    const joinPath = (dir: string, name: string) => (/[\\/]$/.test(dir) ? dir + name : dir + (listing?.separator ?? '\\') + name)
+    const hasExtension = (name: string, ext: string) => name.toLowerCase().endsWith(`.${ext}`)
 
     /* =========================================================
        Aperçu des PNG : tête du skin (ou l'image entière si ce n'est pas un skin)
@@ -75,20 +78,19 @@
         for (const record of records) {
             if (!record.isIntersecting) continue
             thumbnails.unobserve(record.target)
-            loadThumbnail(record.target)
+            loadThumbnail(record.target as HTMLCanvasElement)
         }
     }, { root: list })
 
-    const loadThumbnail = async (canvas) => {
+    const loadThumbnail = async (canvas: HTMLCanvasElement) => {
         try {
-            const bytes = await window.fileSystem.thumbnail(canvas.dataset.path)
+            const bytes = await window.fileSystem.thumbnail(canvas.dataset.path ?? '')
             if (!bytes || !canvas.isConnected) return
-            const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
-            const ctx = canvas.getContext('2d')
+            const bitmap = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/png' }))
+            const ctx = context2d(canvas)
             ctx.imageSmoothingEnabled = false
             const { width: w, height: h } = bitmap
-            const isSkin = w >= 64 && w % 64 === 0 && (h === w || h === w / 2)
-            if (isSkin) {
+            if (window.BezalelSkinLayout.isValidSkinSize(w, h)) {
                 const s = w / 64
                 ctx.drawImage(bitmap, 8 * s, 8 * s, 8 * s, 8 * s, 0, 0, canvas.width, canvas.height)
                 ctx.drawImage(bitmap, 40 * s, 8 * s, 8 * s, 8 * s, 0, 0, canvas.width, canvas.height)
@@ -97,7 +99,7 @@
                 ctx.drawImage(bitmap, (canvas.width - w * scale) / 2, (canvas.height - h * scale) / 2, w * scale, h * scale)
             }
             bitmap.close()
-            canvas.parentElement.classList.add('has-thumbnail')
+            canvas.parentElement?.classList.add('has-thumbnail')
         } catch {}
     }
 
@@ -105,14 +107,14 @@
        Affichage du dossier
        ========================================================= */
 
-    const showMessage = (text) => {
+    const showMessage = (text: string) => {
         message.textContent = text
         message.hidden = !text
     }
 
     const renderSidebar = () => {
         if (!places) return
-        const render = (target, items) => target.replaceChildren(...items.map((place) => {
+        const render = (target: HTMLElement, items: Place[]) => target.replaceChildren(...items.map((place) => {
             const li = document.createElement('li')
             const button = document.createElement('button')
             button.type = 'button'
@@ -133,15 +135,15 @@
         render(drivesList, places.drives)
     }
 
-    const renderBreadcrumb = () => {
-        breadcrumb.replaceChildren(...listing.segments.flatMap((segment, index) => {
+    const renderBreadcrumb = (current: FsListing) => {
+        breadcrumb.replaceChildren(...current.segments.flatMap((segment, index) => {
             const button = document.createElement('button')
             button.type = 'button'
             button.className = 'file-picker-crumb'
             button.textContent = segment.name
             button.title = segment.path
             button.addEventListener('click', () => navigate(segment.path))
-            if (index === listing.segments.length - 1) button.setAttribute('aria-current', 'location')
+            if (index === current.segments.length - 1) button.setAttribute('aria-current', 'location')
             if (index === 0) return [button]
             const separator = document.createElement('span')
             separator.className = 'file-picker-crumb-separator'
@@ -149,21 +151,21 @@
             return [separator, button]
         }))
         breadcrumb.scrollLeft = breadcrumb.scrollWidth
-        upButton.disabled = !listing.parent
+        upButton.disabled = !current.parent
     }
 
-    const renderList = () => {
-        list.replaceChildren(...listing.entries.map((entry, index) => {
-            const item = itemTemplate.content.firstElementChild.cloneNode(true)
-            item.dataset.index = index
+    const renderList = (current: FsListing) => {
+        list.replaceChildren(...current.entries.map((entry, index) => {
+            const item = cloneTemplate('#file-picker-item-template')
+            item.dataset.index = String(index)
             item.classList.toggle('is-folder', entry.isDir)
-            item.querySelector('.file-picker-item-name').textContent = entry.name
-            item.querySelector('.file-picker-item-date').textContent = formatDate(entry.mtime)
-            item.querySelector('.file-picker-item-size').textContent = formatSize(entry.size)
+            $('.file-picker-item-name', item).textContent = entry.name
+            $('.file-picker-item-date', item).textContent = formatDate(entry.mtime)
+            $('.file-picker-item-size', item).textContent = formatSize(entry.size)
             item.title = entry.path
 
-            const icon = item.querySelector('.file-picker-item-icon')
-            const ext = entry.name.split('.').pop().toLowerCase()
+            const icon = $('.file-picker-item-icon', item)
+            const ext = entry.name.split('.').pop()?.toLowerCase()
             if (entry.isDir) {
                 icon.innerHTML = ICONS.folder
             } else if (ext === 'png') {
@@ -184,14 +186,14 @@
             return item
         }))
         renderSelection()
-        showMessage(listing.entries.length ? (listing.truncated ? 'Only the first 2000 items are shown.' : '')
+        showMessage(current.entries.length ? (current.truncated ? 'Only the first 2000 items are shown.' : '')
             : 'This folder is empty.')
     }
 
     const renderSelection = () => {
-        list.querySelectorAll('.file-picker-item').forEach((item) => {
-            const entry = listing.entries[Number(item.dataset.index)]
-            const isSelected = selected.includes(entry.path)
+        $$('.file-picker-item', list).forEach((item) => {
+            const entry = listing?.entries[Number(item.dataset.index)]
+            const isSelected = Boolean(entry && selected.includes(entry.path))
             item.classList.toggle('is-selected', isSelected)
             item.setAttribute('aria-selected', String(isSelected))
         })
@@ -203,24 +205,24 @@
         confirmButton.disabled = options.mode === 'save' ? !hasName : !(selected.length || hasName)
     }
 
-    const navigate = async (dirPath) => {
+    const navigate = async (dirPath: string): Promise<boolean> => {
         const id = ++navigationId
         showMessage('Loading…')
         try {
             const result = await window.fileSystem.list(dirPath, { extensions: currentFilter().extensions })
-            if (id !== navigationId) return
+            if (id !== navigationId) return false
             listing = result
             selected = []
             anchorIndex = -1
             if (options.mode === 'open') nameInput.value = ''
-            renderBreadcrumb()
+            renderBreadcrumb(result)
             renderSidebar()
-            renderList()
+            renderList(result)
             list.scrollTop = 0
             return true
         } catch (error) {
             if (id !== navigationId) return false
-            showMessage(`This folder can't be opened (${error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}).`)
+            showMessage(`This folder can't be opened (${errorMessage(error)}).`)
             if (!listing) list.replaceChildren()
             return false
         }
@@ -230,21 +232,21 @@
        Sélection et validation
        ========================================================= */
 
-    const selectionNames = () => selected.map((p) => listing.entries.find((e) => e.path === p)?.name).filter(Boolean)
+    const selectedFiles = () => selected.filter((p) => !entryOf(p)?.isDir)
 
     const syncNameFromSelection = () => {
-        const files = selected.filter((p) => !listing.entries.find((e) => e.path === p)?.isDir)
         if (options.mode === 'save') {
-            const file = listing.entries.find((e) => e.path === files[0])
+            const file = entryOf(selectedFiles()[0] ?? '')
             if (file) nameInput.value = lastFileName = file.name
         } else {
-            const names = selectionNames()
+            const names = selected.map((p) => entryOf(p)?.name).filter((n): n is string => Boolean(n))
             nameInput.value = names.length > 1 ? names.map((n) => `"${n}"`).join(' ') : (names[0] ?? '')
         }
         updateConfirmState()
     }
 
-    const onItemClick = (index, event) => {
+    const onItemClick = (index: number, event: MouseEvent) => {
+        if (!listing) return
         const entry = listing.entries[index]
         const multiple = options.mode === 'open' && options.multiple
         if (multiple && event.shiftKey && anchorIndex >= 0) {
@@ -263,7 +265,7 @@
     }
 
     // Double-clic ou Entrée sur un élément : ouvre le dossier ou valide le fichier
-    const activate = (entry) => {
+    const activate = (entry: FsEntry) => {
         if (entry.isDir) navigate(entry.path)
         else {
             selected = [entry.path]
@@ -272,7 +274,7 @@
         }
     }
 
-    const finish = (value) => {
+    const finish = (value: Result) => {
         if (!resolveCurrent) return
         if (value && listing) {
             try { localStorage.setItem(storageKey(), listing.path) } catch {}
@@ -285,20 +287,21 @@
 
     const INVALID_NAME = /[<>:"/\\|?*\x00-\x1f]/
 
-    async function confirm () {
+    async function confirm (): Promise<void> {
         if (!listing) return
+        const current = listing
         const typed = nameInput.value.trim()
 
         if (options.mode === 'open') {
-            const files = selected.filter((p) => !listing.entries.find((e) => e.path === p)?.isDir)
-            const folder = listing.entries.find((e) => e.isDir && e.path === selected[0])
-            if (folder && !files.length) return navigate(folder.path)
+            const files = selectedFiles()
+            const folder = current.entries.find((e) => e.isDir && e.path === selected[0])
+            if (folder && !files.length) { await navigate(folder.path); return }
             if (files.length) return finish(files)
             // Nom tapé à la main : fichier du dossier courant, ou dossier où aller
-            const match = listing.entries.find((e) => e.name.toLowerCase() === typed.toLowerCase())
-            if (match?.isDir) return navigate(match.path)
+            const match = current.entries.find((e) => e.name.toLowerCase() === typed.toLowerCase())
+            if (match?.isDir) { await navigate(match.path); return }
             if (match) return finish([match.path])
-            if (/^([a-z]:[\\/]|[\\/])/i.test(typed)) return navigate(typed)
+            if (looksLikePath(typed)) { await navigate(typed); return }
             showMessage(`"${typed}" was not found in this folder.`)
             return
         }
@@ -317,12 +320,12 @@
             nameInput.focus()
             return
         }
-        const folder = listing.entries.find((e) => e.isDir && e.name.toLowerCase() === typed.toLowerCase())
-        if (folder) return navigate(folder.path)
+        const folder = current.entries.find((e) => e.isDir && e.name.toLowerCase() === typed.toLowerCase())
+        if (folder) { await navigate(folder.path); return }
 
         const ext = defaultExtension()
         const name = ext && !hasExtension(typed, ext) ? `${typed}.${ext}` : typed
-        const existing = listing.entries.find((e) => !e.isDir && e.name.toLowerCase() === name.toLowerCase())
+        const existing = current.entries.find((e) => !e.isDir && e.name.toLowerCase() === name.toLowerCase())
         if (existing) {
             const ok = await bezalelDialog.confirm({
                 title: 'Replace the existing file?',
@@ -332,7 +335,7 @@
             })
             if (!ok) return nameInput.focus()
         }
-        finish(joinPath(listing.path, existing?.name ?? name))
+        finish(joinPath(current.path, existing?.name ?? name))
     }
 
     /* =========================================================
@@ -342,7 +345,7 @@
     confirmButton.addEventListener('click', () => confirm())
     cancelButton.addEventListener('click', () => finish(null))
     closeButton.addEventListener('click', () => finish(null))
-    upButton.addEventListener('click', () => listing?.parent && navigate(listing.parent))
+    upButton.addEventListener('click', () => { if (listing?.parent) navigate(listing.parent) })
 
     // Échap (événement "cancel" du <dialog>)
     dialog.addEventListener('cancel', (event) => {
@@ -369,7 +372,8 @@
     })
 
     list.addEventListener('keydown', (event) => {
-        if (!listing?.entries.length && event.key !== 'Backspace') return
+        if (!listing) return
+        if (!listing.entries.length && event.key !== 'Backspace') return
         const current = listing.entries.findIndex((e) => e.path === selected[selected.length - 1])
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
@@ -382,7 +386,7 @@
         } else if (event.key === 'Enter' && current >= 0) {
             event.preventDefault()
             activate(listing.entries[current])
-        } else if (event.key === 'Backspace' && listing?.parent) {
+        } else if (event.key === 'Backspace' && listing.parent) {
             event.preventDefault()
             navigate(listing.parent)
         }
@@ -401,17 +405,14 @@
     newFolderButton.addEventListener('click', async () => {
         if (!listing) return
         const name = await bezalelDialog.prompt({ title: 'New folder', value: 'New folder', confirmLabel: 'Create' })
-        if (name === null || !name.trim()) return
+        if (name === null || !name.trim() || !listing) return
         try {
             const created = await window.fileSystem.mkdir(listing.path, name.trim())
             await navigate(listing.path)
             selected = [created]
             renderSelection()
         } catch (error) {
-            bezalelDialog.alert({
-                title: 'Could not create the folder',
-                message: error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-            })
+            bezalelDialog.alert({ title: 'Could not create the folder', message: errorMessage(error) })
         }
     })
 
@@ -438,9 +439,9 @@
        Ouverture
        ========================================================= */
 
-    const open = async (opts) => {
+    const open = async (opts: FilePickerOptions): Promise<Result> => {
         if (resolveCurrent) return null // déjà ouvert
-        options = { mode: 'open', filters: [], multiple: false, ...opts }
+        options = { mode: 'open', filters: [], multiple: false, ...opts } as Options
         const isSave = options.mode === 'save'
 
         titleEl.textContent = options.title ?? (isSave ? 'Save' : 'Open')
@@ -451,14 +452,14 @@
         nameInput.placeholder = isSave ? '' : (options.multiple ? 'Select one or more files' : 'Select a file')
         filterSelect.replaceChildren(...options.filters.map((filter, index) => {
             const option = document.createElement('option')
-            option.value = index
+            option.value = String(index)
             option.textContent = `${filter.name} (${filter.extensions.map((e) => `*.${e}`).join(', ')})`
             return option
         }))
         filterSelect.hidden = options.filters.length < 2
         dialog.classList.toggle('is-save', isSave)
 
-        const result = new Promise((resolve) => { resolveCurrent = resolve })
+        const result = new Promise<Result>((resolve) => { resolveCurrent = resolve })
         dialog.showModal()
         if (isSave) {
             nameInput.focus()
@@ -470,17 +471,17 @@
         }
 
         places ??= await window.fileSystem.places()
-        let start = options.defaultDir
+        let start = options.defaultDir ?? null
         if (!start) {
             try { start = localStorage.getItem(storageKey()) } catch {}
         }
         const documents = places.places.find((p) => p.kind === 'documents')?.path ?? places.places[0]?.path ?? places.drives[0]?.path
-        start ||= documents
+        start ||= documents ?? null
         // Dossier mémorisé disparu (supprimé, clé USB retirée...) : on repart des Documents
-        if (!(await navigate(start)) && documents && start !== documents) await navigate(documents)
+        if (start && !(await navigate(start)) && documents && start !== documents) await navigate(documents)
         updateConfirmState()
         return result
     }
 
-    window.bezalelFilePicker = { open }
+    window.bezalelFilePicker = { open } as BezalelFilePicker
 })()

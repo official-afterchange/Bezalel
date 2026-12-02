@@ -349,7 +349,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 
 /* ---------- Liste des calques ---------- */
 
-.skin-item {
+.layer-item {
     display: flex;
     align-items: center;
     height: 44px;
@@ -357,22 +357,22 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     background-color: var(--bg-element);
 }
 
-.skin-item:hover {
+.layer-item:hover {
     background-color: var(--bg-hover);
 }
 
-.skin-item.active {
+.layer-item.active {
     background-color: var(--bg-active);
     box-shadow: inset 2px 0 0 var(--text-primary);
 }
 
-.skin-list-empty {
+.layer-list-empty {
     color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.5;
 }
 
-.skin-row-btn {
+.layer-row-btn {
     display: flex;
     flex: 1;
     align-items: center;
@@ -383,7 +383,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     text-align: left;
 }
 
-.skin-thumb {
+.layer-thumb {
     width: 28px;
     height: 28px;
     overflow: hidden;
@@ -391,25 +391,25 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
     background-color: var(--bg-surface);
 }
 
-.skin-thumb img,
-.skin-thumb-canvas {
+.layer-thumb img,
+.layer-thumb-canvas {
     display: block;
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
 }
 
-.skin-info {
+.layer-info {
     display: flex;
     flex-direction: column;
     min-width: 0;
 }
 
-.skin-name {
+.layer-name {
     font-size: 12px;
 }
 
-.skin-dimensions {
+.layer-type {
     font-size: 10px;
     color: var(--text-secondary);
 }
@@ -438,7 +438,35 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 /* ---------- Séparateurs redimensionnables ---------- */
 
 .resizer {
+    position: relative;
     cursor: col-resize;
+    touch-action: none;
+}
+
+/* Trait discret au survol / pendant le glisser */
+.resizer::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    border-radius: 1px;
+    background-color: var(--accent, currentColor);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.resizer:hover::after,
+.resizer.is-dragging::after {
+    opacity: 0.6;
+}
+
+/* Pendant le redimensionnement : curseur partout, pas de sélection de texte */
+body.is-resizing {
+    cursor: col-resize;
+    user-select: none;
 }
 
 /* ---------- Sélecteur de couleur ---------- */
@@ -1105,7 +1133,7 @@ body[data-tool="select-color"] .view-3d .skin-canvas {
 
 /* Transitions douces sur tout ce qui réagit au survol */
 button,
-.skin-item,
+.layer-item,
 .recent-item,
 .tab-item,
 .file-picker-item {
@@ -1213,9 +1241,9 @@ select:focus-visible,
     height: 16px;
 }
 
-/* ---------- Liste des skins ---------- */
+/* ---------- Liste des calques ---------- */
 
-.skin-item.active {
+.layer-item.active {
     background-color: var(--bg-active);
     box-shadow: inset 2px 0 0 var(--accent);
 }
@@ -1325,4 +1353,100 @@ select:focus-visible,
 
 :root[data-theme="blossom"] .home-subtitle {
     color: #7c9e72;
+}
+
+/* ---------- Vue 2D : niveau de zoom ---------- */
+
+.zoom-level-2d {
+    padding: 2px 6px;
+    border-radius: var(--radius-inner);
+    background-color: var(--overlay-bg);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Panneau des calques ---------- */
+
+.layers-title {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+.layer-action {
+    border-radius: var(--radius-inner);
+    color: var(--text-secondary);
+}
+
+.layer-action svg {
+    fill: currentColor;
+}
+
+.layer-action:hover:not(:disabled) {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.layer-action:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.layer-action[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+}
+
+/* Miniature d'un calque : damier sous les pixels transparents */
+.layer-thumb {
+    background-color: var(--checker-a);
+    background-image: conic-gradient(var(--checker-b) 25%, transparent 0 50%, var(--checker-b) 0 75%, transparent 0);
+    background-size: 8px 8px;
+}
+
+/* Calque masqué : estompé, œil barré */
+.layer-item.is-hidden .layer-row-btn {
+    opacity: 0.45;
+}
+
+.visibility-toggle .eye-closed,
+.visibility-toggle[aria-pressed="false"] .eye-open {
+    display: none;
+}
+
+.visibility-toggle[aria-pressed="false"] .eye-closed {
+    display: block;
+}
+
+.layer-type:empty {
+    display: none;
+}
+
+/* ---------- Barre d'outils : options du pinceau ---------- */
+
+.brush-size-value {
+    color: var(--text-primary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tool-button.mirror-toggle[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.tool-button.mirror-toggle[aria-pressed="true"] svg {
+    fill: var(--accent-strong);
+}
+
+.view-3d-button.model-toggle {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+body[data-tool="move"] .view-2d .skin-canvas {
+    cursor: move;
 }

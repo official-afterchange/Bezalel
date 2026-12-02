@@ -11,17 +11,17 @@
     tooltip.hidden = true
     document.body.append(tooltip)
 
-    let target = null
-    let timer = null
+    let target: HTMLElement | null = null
+    let timer: number | undefined
 
     // Récupère le texte (et retire le title pour bloquer l'infobulle native)
-    const adopt = (element) => {
+    const adopt = (element: HTMLElement) => {
         const title = element.getAttribute('title')
         if (title !== null) {
             element.dataset.tooltip = title
             element.removeAttribute('title')
             // Le title servait de nom accessible aux boutons sans texte ni aria-label
-            if (title && !element.hasAttribute('aria-label') && !element.textContent.trim()) {
+            if (title && !element.hasAttribute('aria-label') && !element.textContent?.trim()) {
                 element.setAttribute('aria-label', title)
             }
         }
@@ -30,12 +30,12 @@
 
     const hide = () => {
         clearTimeout(timer)
-        timer = null
+        timer = undefined
         target = null
         tooltip.hidden = true
     }
 
-    const place = (element) => {
+    const place = (element: HTMLElement) => {
         // Dans une boîte modale (sélecteur de fichiers...), l'infobulle doit être dedans pour passer au-dessus
         const host = element.closest('dialog[open]') ?? document.body
         if (tooltip.parentElement !== host) host.append(tooltip)
@@ -54,21 +54,22 @@
     }
 
     document.addEventListener('pointerover', (event) => {
-        const element = event.target.closest?.('[title], [data-tooltip]')
+        if (!(event.target instanceof Element)) return
+        const element = event.target.closest<HTMLElement>('[title], [data-tooltip]')
         if (!element || element === target) return
         hide()
         const text = adopt(element)
         if (!text) return
         target = element
-        timer = setTimeout(() => {
+        timer = window.setTimeout(() => {
             if (target !== element || !element.isConnected) return
-            tooltip.textContent = element.dataset.tooltip // le texte a pu changer pendant le délai
+            tooltip.textContent = element.dataset.tooltip ?? '' // le texte a pu changer pendant le délai
             place(element)
         }, SHOW_DELAY)
     })
 
     document.addEventListener('pointerout', (event) => {
-        if (target && !target.contains(event.relatedTarget)) hide()
+        if (target && !(event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) hide()
     })
 
     // Toute action cache l'infobulle

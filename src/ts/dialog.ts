@@ -4,20 +4,22 @@
 //   const text = await bezalelDialog.prompt({ title, message, value, placeholder, confirmLabel }) // null si annulé
 // Une seule boîte à la fois : les suivantes attendent leur tour.
 ;(() => {
-    const dialog = document.querySelector('.app-dialog')
-    const titleEl = dialog.querySelector('.app-dialog-title')
-    const messageEl = dialog.querySelector('.app-dialog-message')
-    const input = dialog.querySelector('.app-dialog-input')
-    const cancelButton = dialog.querySelector('.app-dialog-button[value="cancel"]')
-    const confirmButton = dialog.querySelector('.app-dialog-button[value="confirm"]')
+    const dialog = $<HTMLDialogElement>('.app-dialog')
+    const titleEl = $('.app-dialog-title', dialog)
+    const messageEl = $('.app-dialog-message', dialog)
+    const input = $<HTMLInputElement>('.app-dialog-input', dialog)
+    const cancelButton = $<HTMLButtonElement>('.app-dialog-button[value="cancel"]', dialog)
+    const confirmButton = $<HTMLButtonElement>('.app-dialog-button[value="confirm"]', dialog)
 
-    let queue = Promise.resolve()
+    interface OpenOptions extends DialogOptions { withCancel: boolean; withInput?: boolean }
+
+    let queue: Promise<unknown> = Promise.resolve()
 
     const open = ({
         title, message, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false,
         withCancel, withInput = false, value = '', placeholder = ''
-    }) =>
-        new Promise((resolve) => {
+    }: OpenOptions) =>
+        new Promise<boolean | string | null>((resolve) => {
             titleEl.textContent = title ?? ''
             titleEl.hidden = !title
             messageEl.textContent = message ?? ''
@@ -54,7 +56,7 @@
     })
 
     // Enchaîne les boîtes : chacune s'ouvre quand la précédente est fermée
-    const enqueue = (options) => {
+    const enqueue = (options: OpenOptions) => {
         const result = queue.then(() => open(options))
         queue = result.catch(() => {})
         return result
@@ -70,8 +72,8 @@
 
     window.bezalelDialog = {
         alert: (options) => enqueue({ ...options, withCancel: false }).then(() => {}),
-        confirm: (options) => enqueue({ ...options, withCancel: true }),
-        prompt: (options) => enqueue({ ...options, withCancel: true, withInput: true }),
+        confirm: (options) => enqueue({ ...options, withCancel: true }) as Promise<boolean>,
+        prompt: (options) => enqueue({ ...options, withCancel: true, withInput: true }) as Promise<string | null>,
         get isOpen () { return dialog.open }
     }
 })()

@@ -1,7 +1,7 @@
-// Tests des calculs de couleur (src/js/lib/color.js) — lancer avec : npm run test:unit
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const color = require('../../src/js/lib/color.js')
+// Tests de src/ts/lib/color.ts — lancer avec : npm run test:unit
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as color from '../../src/ts/lib/color.ts'
 
 test('toHex écrit les codes en majuscules sur 6 chiffres', () => {
     assert.equal(color.toHex({ r: 0, g: 0, b: 0 }), '#000000')
