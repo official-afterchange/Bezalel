@@ -78,10 +78,10 @@ In short:
    cp .env.example .env
    ```
 
-4. Start the app in development mode:
+4. Start the app (compiles the TypeScript, then launches Electron):
 
    ```bash
-   npm run dev
+   npm start
    ```
 
 ## Making changes
@@ -104,11 +104,19 @@ In short:
 
 3. Make your changes, keeping each pull request focused on **one** topic.
 
-4. Make sure the app still runs and builds before submitting:
+4. Make sure the types check and the tests pass before submitting:
 
    ```bash
-   npm run dev
-   npm run build
+   npm test            # type check + unit tests + smoke test (launches the real app)
+   ```
+
+   Faster while working: `npm run typecheck` and `npm run test:unit`.
+
+   If you change the `<script type="importmap">` block in `src/index.html`, update the
+   `sha256-...` hash in its Content-Security-Policy too (otherwise the 3D view won't load):
+
+   ```bash
+   node -e "const s=require('fs').readFileSync('src/index.html','utf8');console.log(require('crypto').createHash('sha256').update(s.match(/<script type=\"importmap\">([\s\S]*?)<\/script>/)[1]).digest('base64'))"
    ```
 
 5. Update the documentation if your change affects how Bezalel is installed, configured, or used.
