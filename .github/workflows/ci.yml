@@ -37,6 +37,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Vérifie les types de tout le code TypeScript (interface, processus principal, tests)
+      - name: Type check
+        run: npm run typecheck
+
       - name: Unit tests
         run: npm run test:unit
 

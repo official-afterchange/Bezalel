@@ -3,6 +3,6 @@
   "private": true,
   "version": "0.0.0",
   "description": "Smoke test: launches the real Bezalel app and checks its main features",
-  "main": "main.js",
+  "main": "../../build/test/smoke/main.js",
   "repository": "https://github.com/official-afterchange/Bezalel"
 }

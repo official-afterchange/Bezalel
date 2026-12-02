@@ -1,0 +1,14 @@
+{
+  // Interface (fenêtre de l'app et pipette) : src/ts → src/js, chargé par src/index.html
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "rewriteRelativeImportExtensions": true,
+    "types": [],
+    "rootDir": "src/ts",
+    "outDir": "src/js"
+  },
+  "include": ["src/ts/**/*.ts"]
+}

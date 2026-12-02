@@ -3,14 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+    <!-- Le hash autorise uniquement la carte d'imports ci-dessous (à recalculer si elle change :
+         voir docs/CONTRIBUTING.md) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eTTkfi6AVBoARNu1E09MLFPmoKFx3iPbw650A50suf8='">
     <title>Bezalel</title>
+    <!-- "three" (importé par viewer3d.js) pointe vers le fichier de node_modules -->
+    <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+    <!-- Scripts compilés depuis src/ts (npm run build) -->
     <script src="./js/theme.js"></script>
     <link rel="stylesheet" href="./css/variables.css">
     <link rel="stylesheet" href="./css/layout.css">
     <link rel="stylesheet" href="./css/components.css">
-    <script src="./js/lib/color.js" defer></script>
-    <script src="./js/lib/skin-layout.js" defer></script>
+    <!-- Les modules et les scripts "defer" s'exécutent dans cet ordre, une fois la page lue -->
+    <script src="./js/lib/expose.js" type="module"></script>
+    <script src="./js/dom.js" defer></script>
+    <script src="./js/document.js" defer></script>
     <script src="./js/dialog.js" defer></script>
     <script src="./js/tooltips.js" defer></script>
     <script src="./js/file-picker.js" defer></script>
@@ -18,6 +25,8 @@
     <script src="./js/color-picker.js" defer></script>
     <script src="./js/tools.js" defer></script>
     <script src="./js/editor.js" defer></script>
+    <script src="./js/view2d.js" defer></script>
+    <script src="./js/resizer.js" defer></script>
     <script src="./js/viewer3d.js" type="module"></script>
 </head>
 <body>
@@ -32,8 +41,14 @@
                     <button class="menu-button" type="button" aria-haspopup="menu" aria-expanded="false">File</button>
                     <ul class="submenu" role="menu" hidden>
                         <li role="none">
+                            <button class="submenu-button" type="button" role="menuitem" data-action="new-skin">
+                                <span>New blank skin</span>
+                                <span class="submenu-shortcut">Ctrl+N</span>
+                            </button>
+                        </li>
+                        <li role="none">
                             <button class="submenu-button" type="button" role="menuitem" data-action="new-tab">
-                                <span>New tab</span>
+                                <span>New empty tab</span>
                                 <span class="submenu-shortcut">Ctrl+T</span>
                             </button>
                         </li>
@@ -71,6 +86,10 @@
                         <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="undo"><span>Undo</span><span class="submenu-shortcut">Ctrl+Z</span></button></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="redo"><span>Redo</span><span class="submenu-shortcut">Ctrl+Y</span></button></li>
                         <li role="separator" class="submenu-separator"></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="cut"><span>Cut</span><span class="submenu-shortcut">Ctrl+X</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="copy"><span>Copy</span><span class="submenu-shortcut">Ctrl+C</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="paste"><span>Paste as new layer</span><span class="submenu-shortcut">Ctrl+V</span></button></li>
+                        <li role="separator" class="submenu-separator"></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="delete-selection"><span>Erase selection</span><span class="submenu-shortcut">Delete</span></button></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="deselect"><span>Deselect</span><span class="submenu-shortcut">Ctrl+D</span></button></li>
                     </ul>
@@ -83,6 +102,9 @@
                         <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="eraser"><span>Eraser</span><span class="submenu-shortcut">E</span></button></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="eyedropper"><span>Eyedropper</span><span class="submenu-shortcut">I</span></button></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="gradient"><span>Gradient</span><span class="submenu-shortcut">Shift+G</span></button></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="move"><span>Move</span><span class="submenu-shortcut">V</span></button></li>
+                        <li role="separator" class="submenu-separator"></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="toggle-mirror"><span>Mirror drawing</span><span class="submenu-shortcut">Shift+X</span></button></li>
                         <li role="separator" class="submenu-separator"></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="select-rect"><span>Rectangle select</span><span class="submenu-shortcut">M</span></button></li>
                         <li role="none"><button class="submenu-button" type="button" role="menuitemradio" data-tool-choice="select-wand"><span>Magic wand</span><span class="submenu-shortcut">W</span></button></li>
@@ -109,7 +131,14 @@
                         </li>
                     </ul>
                 </li>
-                <li class="menu-item"><button class="menu-button" type="button">Help</button></li>
+                <li class="menu-item">
+                    <button class="menu-button" type="button" aria-haspopup="menu" aria-expanded="false">Help</button>
+                    <ul class="submenu" role="menu" hidden>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="shortcuts"><span>Keyboard shortcuts</span></button></li>
+                        <li role="separator" class="submenu-separator"></li>
+                        <li role="none"><button class="submenu-button" type="button" role="menuitem" data-action="about"><span>About Bezalel</span></button></li>
+                    </ul>
+                </li>
             </ul>
 
             <div class="document-title-container">
@@ -164,6 +193,9 @@
                 <button class="tool-button" type="button" data-tool="gradient" aria-pressed="false" aria-label="Gradient" title="Gradient — drag from dark to light (Shift+G)">
                     <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm2 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zM9 9h2v2H9zm4 0h2v2h-2zm-6 2h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zm-6 2h2v2H9zm4 0h2v2h-2zM7 15h10v2H7z"/></svg>
                 </button>
+                <button class="tool-button" type="button" data-tool="move" aria-pressed="false" aria-label="Move" title="Move — drag the selection, or the whole layer (V, arrow keys)">
+                    <svg viewBox="0 0 24 24"><path d="M12 2l4 4h-3v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8l4-4z"/></svg>
+                </button>
 
                 <!-- Sélection : bouton principal (dernier sélecteur utilisé) + flèche pour choisir le sélecteur -->
                 <div class="tool-split">
@@ -202,16 +234,55 @@
                     </ul>
                 </div>
             </div>
+
+            <!-- Options du pinceau et de la gomme (visibles avec ces outils) -->
+            <div class="tool-group brush-options-group" role="group" aria-label="Brush options">
+                <button class="tool-button brush-size-down" type="button" aria-label="Smaller brush" title="Smaller brush ([)">
+                    <svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg>
+                </button>
+                <span class="brush-size-value" title="Brush size">1 px</span>
+                <button class="tool-button brush-size-up" type="button" aria-label="Bigger brush" title="Bigger brush (])">
+                    <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+                </button>
+                <button class="tool-button mirror-toggle" type="button" aria-pressed="false" aria-label="Mirror drawing"
+                        title="Mirror drawing — paints the other side of the body too (Shift+X)">
+                    <svg viewBox="0 0 24 24"><path d="M11 2h2v20h-2V2zM9 6v12L3 18 9 6zm-2 4.2L5.3 16H7v-5.8zM15 6l6 12h-6V6z"/></svg>
+                </button>
+            </div>
+
+            <!-- Mode de sélection (visible avec un sélecteur actif). Maintenir Maj = ajouter, Alt = retirer -->
+            <div class="tool-group selection-mode-group" role="radiogroup" aria-label="Selection mode">
+                <button class="tool-button active" type="button" data-selection-mode="replace" role="radio" aria-checked="true"
+                        aria-label="New selection" title="New selection">
+                    <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3V3zm2 2v14h14V5H5z"/></svg>
+                </button>
+                <button class="tool-button" type="button" data-selection-mode="add" role="radio" aria-checked="false"
+                        aria-label="Add to selection" title="Add to selection (hold Shift)">
+                    <svg viewBox="0 0 24 24"><path d="M2 2h12v12H2V2zm2 2v8h8V4H4zm13 10h2v3h3v2h-3v3h-2v-3h-3v-2h3v-3z"/></svg>
+                </button>
+                <button class="tool-button" type="button" data-selection-mode="subtract" role="radio" aria-checked="false"
+                        aria-label="Subtract from selection" title="Subtract from selection (hold Alt)">
+                    <svg viewBox="0 0 24 24"><path d="M2 2h12v12H2V2zm2 2v8h8V4H4zm10 13h8v2h-8v-2z"/></svg>
+                </button>
+            </div>
         </nav>
     </header>
 
     <div class="layout-container">
         <aside class="left-sidebar">
             <section class="panel view-2d">
-                <canvas class="skin-canvas" width="64" height="64"></canvas>
-                <canvas class="grid-overlay" width="512" height="512" aria-hidden="true" hidden></canvas>
-                <canvas class="selection-overlay" width="512" height="512" aria-hidden="true"></canvas>
+                <!-- Scène zoomable (view2d.js) : texture, grille et sélection bougent ensemble -->
+                <div class="view-2d-stage">
+                    <canvas class="skin-canvas" width="64" height="64"></canvas>
+                    <canvas class="grid-overlay" width="512" height="512" aria-hidden="true" hidden></canvas>
+                    <canvas class="selection-overlay" width="512" height="512" aria-hidden="true"></canvas>
+                </div>
                 <div class="view-2d-controls">
+                    <span class="zoom-level-2d" hidden>100 %</span>
+                    <button class="view-3d-button zoom-fit-2d" type="button" hidden
+                            aria-label="Fit" title="Show the whole skin (zoom: mouse wheel, move: right-click drag)">
+                        <svg viewBox="0 0 24 24"><path d="M3 3h6v2H5v4H3V3zm12 0h6v6h-2V5h-4V3zM3 15h2v4h4v2H3v-6zm16 0h2v6h-6v-2h4v-4z"/></svg>
+                    </button>
                     <button class="view-3d-button grid-toggle-2d" type="button" aria-pressed="false"
                             aria-label="Pixel grid" title="Pixel grid (2D view)">
                         <svg viewBox="0 0 24 24"><path d="M3 3v18h18V3H3zm2 2h4v4H5V5zm6 0h4v4h-4V5zm6 0h2v4h-2V5zM5 11h4v4H5v-4zm6 0h4v4h-4v-4zm6 0h2v4h-2v-4zM5 17h4v2H5v-2zm6 0h4v2h-4v-2zm6 0h2v2h-2v-2z"/></svg>
@@ -219,26 +290,55 @@
                 </div>
             </section>
 
-            <section class="panel image-list-container">
-                <ul class="skin-list"></ul>
-                <p class="skin-list-empty">No skin yet. Use File › Import skin…</p>
+            <section class="panel image-list-container layers-panel">
+                <div class="layers-header">
+                    <span class="layers-title">Layers</span>
+                    <div class="layers-actions">
+                        <button class="layer-action" type="button" data-layer-action="add" aria-label="New layer" title="New layer">
+                            <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+                        </button>
+                        <button class="layer-action" type="button" data-layer-action="add-color" aria-label="New color layer" title="New color layer — recolors the layers below it">
+                            <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.6-.8 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+                        </button>
+                        <button class="layer-action" type="button" data-layer-action="duplicate" aria-label="Duplicate layer" title="Duplicate layer">
+                            <svg viewBox="0 0 24 24"><path d="M8 2h12v12h-2V4H8V2zM4 6h12v16H4V6zm2 2v12h8V8H6z"/></svg>
+                        </button>
+                        <button class="layer-action" type="button" data-layer-action="up" aria-label="Move layer up" title="Move layer up">
+                            <svg viewBox="0 0 24 24"><path d="M12 5l7 7-1.4 1.4-4.6-4.6V19h-2V8.8l-4.6 4.6L5 12l7-7z"/></svg>
+                        </button>
+                        <button class="layer-action" type="button" data-layer-action="down" aria-label="Move layer down" title="Move layer down">
+                            <svg viewBox="0 0 24 24"><path d="M12 19l-7-7 1.4-1.4 4.6 4.6V5h2v10.2l4.6-4.6L19 12l-7 7z"/></svg>
+                        </button>
+                        <button class="layer-action" type="button" data-layer-action="toggle-type" aria-pressed="false" aria-label="Color layer" title="Color layer: recolors the layers below it (on) or paints normally (off)">
+                            <svg viewBox="0 0 24 24"><path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11zm0 3.6C10 9.4 8 12 8 14a4 4 0 0 0 4 4V6.6z"/></svg>
+                        </button>
+                        <button class="layer-action" type="button" data-layer-action="delete" aria-label="Delete layer" title="Delete layer">
+                            <svg viewBox="0 0 24 24"><path d="M9 3h6v2h5v2H4V5h5V3zM6 9h12l-1 12H7L6 9zm3 2v8h2v-8H9zm4 0v8h2v-8h-2z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <ul class="layer-list" role="listbox" aria-label="Layers"></ul>
+                <p class="layer-list-empty">No skin in this tab. Create one with File › New blank skin, or import a PNG with File › Import.</p>
 
-                <template id="skin-item-template">
-                    <li class="skin-item">
-                        <button class="skin-row-btn" type="button">
-                            <div class="skin-thumb">
-                                <canvas class="skin-thumb-canvas" width="8" height="8"></canvas>
+                <template id="layer-item-template">
+                    <li class="layer-item" role="option" aria-selected="false">
+                        <button class="layer-row-btn" type="button" title="Double-click to rename">
+                            <div class="layer-thumb">
+                                <canvas class="layer-thumb-canvas" width="64" height="64"></canvas>
                             </div>
-                            <div class="skin-info">
-                                <span class="skin-name"></span>
-                                <span class="skin-dimensions"></span>
+                            <div class="layer-info">
+                                <span class="layer-name"></span>
+                                <span class="layer-type"></span>
                             </div>
                         </button>
-                        <span class="visibility-toggle" role="button" aria-label="toggle visibility">
-                            <svg class="eye-icon" viewBox="0 0 24 24" width="16" height="16">
+                        <button class="visibility-toggle" type="button" aria-pressed="true" aria-label="Hide layer" title="Hide layer">
+                            <svg class="eye-icon eye-open" viewBox="0 0 24 24" aria-hidden="true">
                                 <path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
                             </svg>
-                        </span>
+                            <svg class="eye-icon eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill="currentColor" d="M2.8 4.2 4.2 2.8l17 17-1.4 1.4-3.2-3.2A11.8 11.8 0 0 1 12 19.5c-5 0-9.27-3.11-11-7.5a11.9 11.9 0 0 1 3.7-4.9L2.8 4.2zM12 4.5c5 0 9.27 3.11 11 7.5a12 12 0 0 1-3.3 4.6l-3.1-3.1A5 5 0 0 0 10.5 7.4L8.2 5.1A11.6 11.6 0 0 1 12 4.5zM7.1 9.5A5 5 0 0 0 14.5 16.9l-1.5-1.5A3 3 0 0 1 8.6 11l-1.5-1.5z"/>
+                            </svg>
+                        </button>
                     </li>
                 </template>
             </section>
@@ -257,6 +357,8 @@
                             aria-label="Spread body parts" title="Spread body parts apart">
                         <svg viewBox="0 0 24 24"><path d="M9.5 9.5h5v5h-5zM2 2h6v2H5.4l3.3 3.3-1.4 1.4L4 5.4V8H2V2zm14 0h6v6h-2V5.4l-3.3 3.3-1.4-1.4L18.6 4H16V2zM7.3 15.3l1.4 1.4L5.4 20H8v2H2v-6h2v2.6l3.3-3.3zm9.4 0 3.3 3.3V16h2v6h-6v-2h2.6l-3.3-3.3 1.4-1.4z"/></svg>
                     </button>
+                    <button class="view-3d-button model-toggle" type="button" aria-pressed="false"
+                            aria-label="Slim arms (Alex)" title="Arm model: Steve (4 px wide) — click for Alex (3 px wide)">Steve</button>
                     <button class="view-3d-button grid-toggle-3d" type="button" aria-pressed="false"
                             aria-label="Pixel grid" title="Pixel grid (3D view, base and outer layer)">
                         <svg viewBox="0 0 24 24"><path d="M3 3v18h18V3H3zm2 2h4v4H5V5zm6 0h4v4h-4V5zm6 0h2v4h-2V5zM5 11h4v4H5v-4zm6 0h4v4h-4v-4zm6 0h2v4h-2v-4zM5 17h4v2H5v-2zm6 0h4v2h-4v-2zm6 0h2v2h-2v-2z"/></svg>
@@ -420,9 +522,9 @@
             </div>
 
             <div class="home-actions">
-                <button class="home-action" type="button" data-action="new-tab">
-                    <span>New tab</span>
-                    <span class="submenu-shortcut">Ctrl+T</span>
+                <button class="home-action" type="button" data-action="new-skin">
+                    <span>New blank skin</span>
+                    <span class="submenu-shortcut">Ctrl+N</span>
                 </button>
                 <button class="home-action" type="button" data-action="import-skin">
                     <span>Import skin or project…</span>

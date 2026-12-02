@@ -2,6 +2,7 @@ const { FusesPlugin } = require('@electron-forge/plugin-fuses');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
 
 require('dotenv').config();
+const { execSync } = require('node:child_process');
 
 module.exports = {
   publishers: [
@@ -31,7 +32,8 @@ module.exports = {
   packagerConfig: {
     asar: true,
     // Fichiers de développement qui n'ont rien à faire dans l'app installée
-    ignore: [/^\/test($|\/)/, /^\/docs($|\/)/, /^\/\.github($|\/)/, /^\/\.obsidian($|\/)/, /^\/\.claude($|\/)/, /^\/\.env$/],
+    // (sources TypeScript : seul le JavaScript compilé est livré)
+    ignore: [/^\/test($|\/)/, /^\/build\/test($|\/)/, /^\/src\/ts($|\/)/, /^\/src\/main($|\/)/, /^\/tsconfig.*\.json$/,/^\/docs($|\/)/, /^\/\.github($|\/)/, /^\/\.obsidian($|\/)/, /^\/\.claude($|\/)/, /^\/\.env$/],
     // macOS : les fichiers .bzl s'ouvrent avec Bezalel (Windows : voir handleSquirrelEvent dans index.js)
     extendInfo: {
       CFBundleDocumentTypes: [
@@ -42,6 +44,12 @@ module.exports = {
           CFBundleTypeExtensions: ['bzl']
         }
       ]
+    }
+  },
+  // Le TypeScript est compilé avant chaque empaquetage (src/js et build/)
+  hooks: {
+    generateAssets: async () => {
+      execSync('npm run build', { stdio: 'inherit' });
     }
   },
   rebuildConfig: {},

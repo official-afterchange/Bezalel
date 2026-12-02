@@ -1,0 +1,13 @@
+{
+  // Processus principal d'Electron, preloads et test de démarrage : → build/
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "build"
+  },
+  "include": ["src/main/**/*.ts", "test/smoke/**/*.ts"]
+}

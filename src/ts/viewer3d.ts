@@ -1,9 +1,13 @@
-// Vue 3D : affiche le skin sélectionné sur un modèle de joueur Minecraft.
-// Écoute l'événement "skin:selected" envoyé par renderer.js.
-import * as THREE from '../../node_modules/three/build/three.module.js'
+// Vue 3D : affiche le skin de l'onglet actif sur un modèle de joueur Minecraft (Steve ou Alex)
+// et permet d'y dessiner / sélectionner. Écoute "skin:selected" envoyé par renderer.ts.
+import * as THREE from 'three'
 
-const canvas = document.querySelector('.view-3d .skin-canvas')
-const container = canvas.parentElement
+const canvas = $<HTMLCanvasElement>('.view-3d .skin-canvas')
+const container = canvas.parentElement!
+
+type FaceName = 'top' | 'bottom' | 'right' | 'front' | 'left' | 'back'
+type FaceRect = [x: number, y: number, w: number, h: number]
+type PartName = 'head' | 'body' | 'rightArm' | 'leftArm' | 'rightLeg' | 'leftLeg'
 
 /* =========================================================
    Scène, caméra, lumières
@@ -47,8 +51,32 @@ const updateCamera = () => {
 const raycaster = new THREE.Raycaster()
 const pointer = new THREE.Vector2()
 
-// Renvoie { x, y, bounds } (pixel de texture + rectangle de la face touchée) ou null
-const pickTexel = (event) => {
+interface FaceHit { object: THREE.Mesh; face: THREE.Face; faceIndex: number; uv: THREE.Vector2 }
+interface Texel { x: number; y: number; bounds: Rect; hit: FaceHit }
+
+// Point du plan d'une face déjà touchée, même en dehors de la face : sert à la sélection
+// rectangle, qui suit le pointeur sans sauter sur une autre face.
+const tri = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() }
+const triUv = { a: new THREE.Vector2(), b: new THREE.Vector2(), c: new THREE.Vector2() }
+const facePlane = new THREE.Plane()
+const hitOnFacePlane = ({ object, face, faceIndex }: FaceHit): FaceHit | null => {
+    const pos = object.geometry.attributes.position as THREE.BufferAttribute
+    const uv = object.geometry.attributes.uv as THREE.BufferAttribute
+    for (const key of ['a', 'b', 'c'] as const) {
+        tri[key].fromBufferAttribute(pos, face[key]).applyMatrix4(object.matrixWorld)
+        triUv[key].fromBufferAttribute(uv, face[key])
+    }
+    facePlane.setFromCoplanarPoints(tri.a, tri.b, tri.c)
+    const point = raycaster.ray.intersectPlane(facePlane, new THREE.Vector3())
+    if (!point) return null
+    // Les UV varient linéairement sur la face : on les prolonge au-delà du triangle
+    const uvAt = THREE.Triangle.getInterpolation(point, tri.a, tri.b, tri.c, triUv.a, triUv.b, triUv.c, new THREE.Vector2())
+    return uvAt && { object, face, faceIndex, uv: uvAt }
+}
+
+// Pixel de texture sous le pointeur, avec le rectangle de la face touchée.
+// lockedHit : reste sur le plan de cette face (sélection rectangle en cours)
+const pickTexel = (event: PointerEvent, lockedHit: FaceHit | null = null): Texel | null => {
     if (!player || !currentSkin) return null
     const rect = canvas.getBoundingClientRect()
     pointer.set(
@@ -57,44 +85,63 @@ const pickTexel = (event) => {
     )
     raycaster.setFromCamera(pointer, camera)
 
-    // Seulement les parties visibles : avec la couche extérieure affichée, on dessine dessus
-    const meshes = []
-    player.traverseVisible((obj) => { if (obj.isMesh && !obj.userData.isGrid) meshes.push(obj) })
-    const hit = raycaster.intersectObjects(meshes, false)[0]
-    if (!hit?.uv) return null
+    let hit: FaceHit | null = null
+    if (lockedHit) {
+        hit = hitOnFacePlane(lockedHit)
+    } else {
+        // Seulement les parties visibles : avec la couche extérieure affichée, on dessine dessus
+        const meshes: THREE.Object3D[] = []
+        player.traverseVisible((obj) => { if ((obj as THREE.Mesh).isMesh && !obj.userData.isLayer) meshes.push(obj) })
+        const found = raycaster.intersectObjects(meshes, false)[0]
+        if (found?.uv && found.face && found.faceIndex != null) {
+            hit = { object: found.object as THREE.Mesh, face: found.face, faceIndex: found.faceIndex, uv: found.uv }
+        }
+    }
+    if (!hit) return null
 
     // BoxGeometry : 2 triangles par face, faces dans l'ordre +x, -x, +y, -y, +z, -z
-    const [fx, fy, fw, fh] = hit.object.userData.faceRects[Math.floor(hit.faceIndex / 2)]
+    const [fx, fy, fw, fh] = (hit.object.userData.faceRects as FaceRect[])[Math.floor(hit.faceIndex / 2)]
     const scale = currentSkin.width / 64
     const bounds = { x: fx * scale, y: fy * scale, w: fw * scale, h: fh * scale }
     // Ramène le pixel dans la face pour éviter tout décalage sur les arêtes
-    const clamp = (n, min, size) => Math.min(Math.max(n, min), min + size - 1)
+    const clamp = (n: number, min: number, size: number) => Math.min(Math.max(n, min), min + size - 1)
     return {
         x: clamp(Math.floor(hit.uv.x * currentSkin.width), bounds.x, bounds.w),
         y: clamp(Math.floor((1 - hit.uv.y) * currentSkin.height), bounds.y, bounds.h),
-        bounds
+        bounds,
+        hit
     }
 }
 
-let drag = null
+type Drag =
+    | { mode: 'paint'; lockedHit: FaceHit | null }
+    | { mode: 'rotate' | 'pan'; x: number; y: number; startX: number; startY: number }
+let drag: Drag | null = null
 
 canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId)
-    // Clic gauche sur le modèle avec un outil de dessin = dessiner ; ailleurs = tourner
+    // Clic gauche sur le modèle avec un outil (dessin ou sélection) = l'utiliser ; ailleurs = tourner
     if (event.button === 0 && window.bezalelEditor) {
         const texel = pickTexel(event)
-        if (texel && window.bezalelEditor.pointerDown(texel.x, texel.y, { bounds: texel.bounds, source: '3d' })) {
-            drag = { mode: 'paint' }
+        const mode = window.bezalelTools?.selectionModeFor(event)
+        if (texel && window.bezalelEditor.pointerDown(texel.x, texel.y, { bounds: texel.bounds, source: '3d', mode })) {
+            // Sélection rectangle : le rectangle reste sur la face de départ
+            const lockedHit = window.bezalelTools?.current === 'select-rect' ? texel.hit : null
+            drag = { mode: 'paint', lockedHit }
             return
         }
     }
-    drag = { mode: event.button === 0 ? 'rotate' : 'pan', x: event.clientX, y: event.clientY }
+    drag = {
+        mode: event.button === 0 ? 'rotate' : 'pan',
+        x: event.clientX, y: event.clientY,
+        startX: event.clientX, startY: event.clientY
+    }
 })
 
 canvas.addEventListener('pointermove', (event) => {
     if (!drag) return
     if (drag.mode === 'paint') {
-        const texel = pickTexel(event)
+        const texel = pickTexel(event, drag.lockedHit)
         window.bezalelEditor.pointerMove(texel?.x ?? null, texel?.y ?? null, { bounds: texel?.bounds })
         return
     }
@@ -117,8 +164,14 @@ canvas.addEventListener('pointermove', (event) => {
 })
 
 let lastGestureWasPaint = false
-const endDrag = () => {
+const endDrag = (event: PointerEvent) => {
     if (drag?.mode === 'paint') window.bezalelEditor.pointerUp()
+    // Simple clic à côté du modèle avec un sélecteur (sans tourner la vue, mode "nouvelle") : désélectionne
+    if (drag?.mode === 'rotate' && event.type === 'pointerup' && window.bezalelTools?.isSelection() &&
+        window.bezalelTools.selectionModeFor(event) === 'replace' &&
+        Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) {
+        window.bezalelEditor?.clearSelection()
+    }
     lastGestureWasPaint = drag?.mode === 'paint'
     drag = null
 }
@@ -145,11 +198,14 @@ canvas.addEventListener('dblclick', () => {
 // Format de skin Minecraft : chaque partie est un pavé dont la texture est dépliée
 // à partir du coin (u, v) : [dessus][dessous] sur la 1re ligne,
 // puis [droite][devant][gauche][arrière] sur la 2e.
-const createPart = (size, uv, inflate, material, texSize) => {
+const createPart = (
+    size: [number, number, number], uv: [number, number], inflate: number,
+    material: THREE.Material, texSize: { w: number; h: number }
+) => {
     const [w, h, d] = size
     const geometry = new THREE.BoxGeometry(w + inflate * 2, h + inflate * 2, d + inflate * 2)
     const [u, v] = uv
-    const faces = {
+    const faces: Record<FaceName, FaceRect> = {
         top:    [u + d, v, w, d],
         bottom: [u + d + w, v, w, d],
         right:  [u, v + d, d, h],
@@ -159,7 +215,7 @@ const createPart = (size, uv, inflate, material, texSize) => {
     }
     // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z (4 sommets chacune).
     // Le personnage regarde vers +z, donc son côté droit est en -x.
-    const faceOrder = ['left', 'right', 'top', 'bottom', 'front', 'back']
+    const faceOrder: FaceName[] = ['left', 'right', 'top', 'bottom', 'front', 'back']
     const { width: W, height: H, depth: D } = geometry.parameters
     const pos = geometry.attributes.position
     const uvAttr = geometry.attributes.uv
@@ -167,14 +223,16 @@ const createPart = (size, uv, inflate, material, texSize) => {
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
         const face = faceOrder[Math.floor(i / 4)]
-        let s, t // s : gauche → droite, t : haut → bas, vus depuis l'extérieur
+        let s = 0, t = 0 // s : gauche → droite, t : haut → bas, vus depuis l'extérieur
         switch (face) {
             case 'front':  s = x / W + 0.5;  t = 0.5 - y / H; break
             case 'back':   s = 0.5 - x / W;  t = 0.5 - y / H; break
             case 'right':  s = z / D + 0.5;  t = 0.5 - y / H; break
             case 'left':   s = 0.5 - z / D;  t = 0.5 - y / H; break
             case 'top':    s = x / W + 0.5;  t = z / D + 0.5; break
-            case 'bottom': s = x / W + 0.5;  t = 0.5 - z / D; break
+            // Comme dans Minecraft, le dessous suit le même sens que le dessus :
+            // le bas de sa zone de texture touche le devant du pavé
+            case 'bottom': s = x / W + 0.5;  t = z / D + 0.5; break
         }
         const [fx, fy, fw, fh] = faces[face]
         uvAttr.setXY(i, (fx + s * fw) / texSize.w, 1 - (fy + t * fh) / texSize.h)
@@ -185,16 +243,52 @@ const createPart = (size, uv, inflate, material, texSize) => {
     return mesh
 }
 
-// Bras fins (modèle "Alex") : les colonnes 54-55 du bras droit sont vides
-const isSlimSkin = (texture) => {
-    if (texture.height !== texture.width) return false
-    const scale = texture.width / 64
-    const data = texture.getContext('2d').getImageData(54 * scale, 20 * scale, 2 * scale, 12 * scale).data
-    for (let i = 3; i < data.length; i += 4) if (data[i] !== 0) return false
-    return true
+// Articulation de chaque partie, par rapport à son centre (cou, épaules un peu sous le haut, hanches)
+const PIVOTS: Record<PartName, THREE.Vector3> = {
+    head:     new THREE.Vector3(0, -4, 0),
+    body:     new THREE.Vector3(0, -6, 0),
+    rightArm: new THREE.Vector3(0, 4, 0),
+    leftArm:  new THREE.Vector3(0, 4, 0),
+    rightLeg: new THREE.Vector3(0, 6, 0),
+    leftLeg:  new THREE.Vector3(0, 6, 0)
 }
 
-const buildPlayer = (skin) => {
+// Décalage (en pixels de skin) de chaque partie quand les membres sont espacés
+const SPREAD_OFFSETS: Record<PartName, THREE.Vector3> = {
+    head:     new THREE.Vector3(0, 3, 0),
+    body:     new THREE.Vector3(0, 0, 0),
+    rightArm: new THREE.Vector3(-3, 0, 0),
+    leftArm:  new THREE.Vector3(3, 0, 0),
+    rightLeg: new THREE.Vector3(-1.5, -3, 0),
+    leftLeg:  new THREE.Vector3(1.5, -3, 0)
+}
+
+// Texture de grille : un trait sur chaque bord de pixel, transparente ailleurs
+const createGridTexture = (width: number, height: number) => {
+    // Le modèle utilise des UV en unités 64x64 / 64x32 : la grille suit les vrais pixels du skin
+    const cell = Math.max(8, Math.floor(1024 / width))
+    const gridCanvas = document.createElement('canvas')
+    gridCanvas.width = width * cell
+    gridCanvas.height = height * cell
+    const ctx = context2d(gridCanvas)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'
+    const line = Math.max(1, Math.round(cell / 10))
+    for (let x = 0; x <= width; x++) ctx.fillRect(x * cell - line / 2, 0, line, gridCanvas.height)
+    for (let y = 0; y <= height; y++) ctx.fillRect(0, y * cell - line / 2, gridCanvas.width, line)
+    const texture = new THREE.CanvasTexture(gridCanvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 8
+    return texture
+}
+
+interface PlayerData {
+    texture: THREE.CanvasTexture
+    selectionCanvas: HTMLCanvasElement
+    selectionTexture: THREE.CanvasTexture
+    dispose: () => void
+}
+
+const buildPlayer = (skin: SkinDoc) => {
     const texture = new THREE.CanvasTexture(skin.texture)
     texture.magFilter = THREE.NearestFilter
     texture.minFilter = THREE.NearestFilter
@@ -209,10 +303,11 @@ const buildPlayer = (skin) => {
     // Les coordonnées de texture sont exprimées pour un skin 64x64 / 64x32
     const texSize = { w: 64, h: skin.height === skin.width ? 64 : 32 }
     const legacy = texSize.h === 32
-    const armW = isSlimSkin(skin.texture) ? 3 : 4
+    const armW = skin.model === 'slim' && !legacy ? 3 : 4
 
     // [nom, taille, position, uv base, uv couche extérieure]
-    const parts = [
+    type PartSpec = [PartName, [number, number, number], [number, number, number], [number, number], [number, number] | null]
+    const parts: PartSpec[] = [
         ['head',     [8, 8, 8],     [0, 28, 0],                [0, 0],   [32, 0]],
         ['body',     [8, 12, 4],    [0, 18, 0],                [16, 16], legacy ? null : [16, 32]],
         ['rightArm', [armW, 12, 4], [-(4 + armW / 2), 18, 0],  [40, 16], legacy ? null : [40, 32]],
@@ -230,15 +325,38 @@ const buildPlayer = (skin) => {
     // Couche extérieure : grille plus discrète (elle couvre aussi les zones transparentes)
     const overlayGridMaterial = gridMaterial.clone()
     overlayGridMaterial.opacity = 0.35
-    const addGrid = (mesh, material = gridMaterial) => {
-        const grid = new THREE.Mesh(mesh.geometry, material)
+
+    // Calque de sélection : contour en pointillés des pixels sélectionnés
+    const selectionCanvas = document.createElement('canvas')
+    const selectionCell = Math.max(8, Math.floor(1024 / skin.width))
+    selectionCanvas.width = skin.width * selectionCell
+    selectionCanvas.height = skin.height * selectionCell
+    const selectionTexture = new THREE.CanvasTexture(selectionCanvas)
+    selectionTexture.colorSpace = THREE.SRGBColorSpace
+    selectionTexture.anisotropy = 8
+    const selectionMaterial = new THREE.MeshBasicMaterial({
+        map: selectionTexture, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    })
+
+    // Calques d'affichage (grille + sélection) posés sur une partie, sans être touchés par les outils
+    const addLayers = (mesh: THREE.Mesh, gridMat: THREE.Material = gridMaterial) => {
+        const grid = new THREE.Mesh(mesh.geometry, gridMat)
         grid.userData.isGrid = true
+        grid.userData.isLayer = true
         grid.visible = showGrid
         grid.renderOrder = 1
         mesh.add(grid)
+
+        const selected = new THREE.Mesh(mesh.geometry, selectionMaterial)
+        selected.userData.isSelectionLayer = true
+        selected.userData.isLayer = true
+        selected.visible = false
+        selected.renderOrder = 2
+        mesh.add(selected)
     }
 
-    const player = new THREE.Group()
+    const group = new THREE.Group()
     for (const [name, size, position, baseUv, overlayUv] of parts) {
         // Le groupe est placé sur l'articulation (épaule, hanche, cou) : les animations le font pivoter
         const pivot = PIVOTS[name]
@@ -251,7 +369,7 @@ const buildPlayer = (skin) => {
 
         const base = createPart(size, baseUv, 0, baseMaterial, texSize)
         base.position.copy(pivot).negate()
-        addGrid(base)
+        addLayers(base)
         part.add(base)
         if (overlayUv) {
             const overlay = createPart(size, overlayUv, name === 'head' ? 0.5 : 0.25, overlayMaterial, texSize)
@@ -259,59 +377,80 @@ const buildPlayer = (skin) => {
             overlay.userData.isOverlay = true
             overlay.visible = showOuterLayer
             overlay.position.copy(pivot).negate()
-            addGrid(overlay, overlayGridMaterial)
+            addLayers(overlay, overlayGridMaterial)
             part.add(overlay)
         }
-        player.add(part)
+        group.add(part)
     }
-    player.userData.texture = texture
-    player.userData.dispose = () => {
-        player.traverse((obj) => { if (!obj.userData.isGrid) obj.geometry?.dispose() })
-        baseMaterial.dispose()
-        overlayMaterial.dispose()
-        gridMaterial.dispose()
-        overlayGridMaterial.dispose()
-        gridTexture.dispose()
-        texture.dispose()
+
+    const data: PlayerData = {
+        texture,
+        selectionCanvas,
+        selectionTexture,
+        dispose: () => {
+            group.traverse((obj) => { if (!obj.userData.isLayer) (obj as THREE.Mesh).geometry?.dispose() })
+            for (const material of [baseMaterial, overlayMaterial, gridMaterial, overlayGridMaterial, selectionMaterial]) material.dispose()
+            for (const tex of [gridTexture, selectionTexture, texture]) tex.dispose()
+        }
     }
-    return player
+    group.userData = data as unknown as Record<string, unknown>
+    return group
 }
 
-// Articulation de chaque partie, par rapport à son centre (cou, épaules un peu sous le haut, hanches)
-const PIVOTS = {
-    head:     new THREE.Vector3(0, -4, 0),
-    body:     new THREE.Vector3(0, -6, 0),
-    rightArm: new THREE.Vector3(0, 4, 0),
-    leftArm:  new THREE.Vector3(0, 4, 0),
-    rightLeg: new THREE.Vector3(0, 6, 0),
-    leftLeg:  new THREE.Vector3(0, 6, 0)
+const playerData = (group: THREE.Group) => group.userData as unknown as PlayerData
+
+let player: THREE.Group | null = null
+let currentSkin: SkinDoc | null = null
+let selectionMask: Uint8Array | null = null // pixels sélectionnés du skin affiché
+
+// Dessine la sélection dans la texture du calque de sélection
+const drawSelection3d = () => {
+    if (!player || !currentSkin) return
+    const mask = selectionMask
+    player.traverse((obj) => { if (obj.userData.isSelectionLayer) obj.visible = Boolean(mask) })
+    if (mask) {
+        const w = currentSkin.width, h = currentSkin.height
+        const { selectionCanvas: target, selectionTexture } = playerData(player)
+        const cell = target.width / w
+        const ctx = context2d(target)
+        ctx.clearRect(0, 0, target.width, target.height)
+        const selected = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] === 1
+
+        // Contour seul (pas de remplissage, pour voir les couleurs en dessinant) : un trait fin
+        // en pointillés blanc / noir sur chaque bord entre un pixel sélectionné et un non sélectionné
+        const edge = Math.max(1, Math.round(cell / 10))
+        const half = cell / 2
+        const dash = (x: number, y: number, horizontal: boolean) => {
+            const [dw, dh] = horizontal ? [half, edge] : [edge, half]
+            const [ox, oy] = horizontal ? [half, 0] : [0, half]
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(x, y, dw, dh)
+            ctx.fillStyle = '#000000'
+            ctx.fillRect(x + ox, y + oy, dw, dh)
+        }
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                if (!selected(x, y)) continue
+                if (!selected(x, y - 1)) dash(x * cell, y * cell, true)
+                if (!selected(x, y + 1)) dash(x * cell, (y + 1) * cell - edge, true)
+                if (!selected(x - 1, y)) dash(x * cell, y * cell, false)
+                if (!selected(x + 1, y)) dash((x + 1) * cell - edge, y * cell, false)
+            }
+        }
+        selectionTexture.needsUpdate = true
+    }
+    requestRender()
 }
 
-// Texture de grille : un trait sur chaque bord de pixel, transparente ailleurs
-function createGridTexture (width, height) {
-    // Le modèle utilise des UV en unités 64x64 / 64x32 : la grille suit les vrais pixels du skin
-    const cell = Math.max(8, Math.floor(1024 / width))
-    const canvas = document.createElement('canvas')
-    canvas.width = width * cell
-    canvas.height = height * cell
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'
-    const line = Math.max(1, Math.round(cell / 10))
-    for (let x = 0; x <= width; x++) ctx.fillRect(x * cell - line / 2, 0, line, canvas.height)
-    for (let y = 0; y <= height; y++) ctx.fillRect(0, y * cell - line / 2, canvas.width, line)
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.anisotropy = 8
-    return texture
-}
+document.addEventListener('selection:changed', ({ detail }) => {
+    selectionMask = detail.skin === currentSkin ? detail.mask : null
+    drawSelection3d()
+})
 
-let player = null
-let currentSkin = null
-
-// Texture modifiée (2D ou 3D) : la vue 3D se met à jour immédiatement
+// Texture modifiée (2D, 3D ou calques) : la vue 3D se met à jour immédiatement
 document.addEventListener('skin:edited', ({ detail: { skin } }) => {
     if (!player || skin !== currentSkin) return
-    player.userData.texture.needsUpdate = true
+    playerData(player).texture.needsUpdate = true
     requestRender()
 })
 
@@ -321,9 +460,9 @@ document.addEventListener('skin:edited', ({ detail: { skin } }) => {
 
 // Gardé d'un skin à l'autre
 let showOuterLayer = true
-const overlayToggle = document.querySelector('.view-3d .overlay-toggle')
+const overlayToggle = $('.view-3d .overlay-toggle')
 
-const setOuterLayerVisible = (visible) => {
+const setOuterLayerVisible = (visible: boolean) => {
     showOuterLayer = visible
     overlayToggle.setAttribute('aria-pressed', String(visible))
     player?.traverse((obj) => {
@@ -335,21 +474,39 @@ const setOuterLayerVisible = (visible) => {
 overlayToggle.addEventListener('click', () => setOuterLayerVisible(!showOuterLayer))
 
 /* =========================================================
+   Bras de Steve (4 px) ou d'Alex (3 px) : propre à chaque skin, enregistré dans son .bzl
+   ========================================================= */
+
+const modelToggle = $<HTMLButtonElement>('.view-3d .model-toggle')
+
+const renderModelToggle = () => {
+    const skin = currentSkin
+    const slim = skin?.model === 'slim'
+    modelToggle.textContent = slim ? 'Alex' : 'Steve'
+    modelToggle.setAttribute('aria-pressed', String(slim))
+    // Les anciens skins 64x32 n'ont que des bras larges
+    modelToggle.disabled = !skin || skin.height !== skin.width
+    modelToggle.removeAttribute('title') // sinon l'infobulle reprendrait le texte de départ (tooltips.ts)
+    modelToggle.dataset.tooltip = slim
+        ? 'Arm model: Alex (3 px wide) — click for Steve (4 px wide)'
+        : 'Arm model: Steve (4 px wide) — click for Alex (3 px wide)'
+}
+
+modelToggle.addEventListener('click', () => {
+    const skin = currentSkin
+    if (!skin || skin.height !== skin.width) return
+    skin.model = skin.model === 'slim' ? 'classic' : 'slim'
+    showSkin(skin) // reconstruit le modèle avec la nouvelle largeur de bras
+    emit('model:changed', { skin })
+    emit('skin:edited', { skin }) // l'onglet doit être réenregistré
+})
+
+/* =========================================================
    Membres espacés : écarte chaque partie du corps pour mieux voir
    les faces cachées (dessous des bras, intérieur des jambes...)
    ========================================================= */
 
-// Décalage (en pixels de skin) de chaque partie quand le mode est actif
-const SPREAD_OFFSETS = {
-    head:     new THREE.Vector3(0, 3, 0),
-    body:     new THREE.Vector3(0, 0, 0),
-    rightArm: new THREE.Vector3(-3, 0, 0),
-    leftArm:  new THREE.Vector3(3, 0, 0),
-    rightLeg: new THREE.Vector3(-1.5, -3, 0),
-    leftLeg:  new THREE.Vector3(1.5, -3, 0)
-}
-
-const spreadToggle = document.querySelector('.view-3d .spread-toggle')
+const spreadToggle = $('.view-3d .spread-toggle')
 let spreadTarget = 0 // 0 = collé, 1 = espacé (gardé d'un skin à l'autre)
 let spreadAmount = 0 // valeur animée
 
@@ -361,12 +518,12 @@ const applySpread = () => {
 }
 
 // Transition douce (~200 ms)
-let spreadAnimation = null
+let spreadAnimation = 0
 const animateSpread = () => {
     cancelAnimationFrame(spreadAnimation)
     const start = spreadAmount
     const startTime = performance.now()
-    const step = (now) => {
+    const step = (now: number) => {
         const t = Math.min((now - startTime) / 200, 1)
         const eased = 1 - (1 - t) ** 3
         spreadAmount = start + (spreadTarget - start) * eased
@@ -376,19 +533,36 @@ const animateSpread = () => {
     spreadAnimation = requestAnimationFrame(step)
 }
 
+spreadToggle.addEventListener('click', () => {
+    spreadTarget = spreadTarget ? 0 : 1
+    spreadToggle.setAttribute('aria-pressed', String(Boolean(spreadTarget)))
+    animateSpread()
+})
+
 /* =========================================================
    Parties du corps masquables (silhouette en bas à droite).
    Une partie masquée n'est plus dessinée ni touchée par les outils en 3D.
    ========================================================= */
 
-const partVisibility = { head: true, body: true, rightArm: true, leftArm: true, rightLeg: true, leftLeg: true }
+const partVisibility: Record<PartName, boolean> = { head: true, body: true, rightArm: true, leftArm: true, rightLeg: true, leftLeg: true }
+
+$$('.view-3d .body-part-toggle').forEach((button) => {
+    button.addEventListener('click', () => {
+        const name = button.dataset.part as PartName
+        partVisibility[name] = !partVisibility[name]
+        button.setAttribute('aria-pressed', String(partVisibility[name]))
+        const part = player?.getObjectByName(name)
+        if (part) part.visible = partVisibility[name]
+        requestRender()
+    })
+})
 
 /* =========================================================
    Grille de pixels en 3D (sur la couche de base comme sur la couche extérieure)
    ========================================================= */
 
 let showGrid = false
-const gridToggle3d = document.querySelector('.grid-toggle-3d')
+const gridToggle3d = $('.grid-toggle-3d')
 gridToggle3d.addEventListener('click', () => {
     showGrid = !showGrid
     gridToggle3d.setAttribute('aria-pressed', String(showGrid))
@@ -400,7 +574,8 @@ gridToggle3d.addEventListener('click', () => {
    Animations : chaque partie pivote autour de son articulation
    ========================================================= */
 
-const ANIMATIONS = {
+type Parts = Record<PartName, THREE.Object3D>
+const ANIMATIONS: Record<string, (t: number, p: Parts, root: THREE.Object3D) => void> = {
     // Respiration et léger balancement
     idle: (t, p) => {
         p.rightArm.rotation.z = -0.05 - 0.04 * Math.sin(t * 1.6)
@@ -444,11 +619,11 @@ const ANIMATIONS = {
     }
 }
 
-const animationToggle = document.querySelector('.animation-toggle')
-const animationItems = document.querySelectorAll('.animation-menu [data-animation]')
+const animationToggle = $('.animation-toggle')
+const animationItems = $$('.animation-menu [data-animation]')
 let currentAnimation = 'none'
 // Temps de l'animation (THREE.Timer remplace THREE.Clock, déprécié) ; recréé à chaque démarrage
-let timer = null
+let timer: THREE.Timer | null = null
 
 const resetPose = () => {
     if (!player) return
@@ -457,16 +632,16 @@ const resetPose = () => {
 }
 
 // Appelée à chaque image par la boucle de rendu, avec l'horodatage de l'image
-const animationFrame = (time) => {
+const animationFrame = (time: number) => {
     timer?.update(time)
     if (!player) return
-    const parts = Object.fromEntries(player.children.map((part) => [part.name, part]))
+    const parts = Object.fromEntries(player.children.map((part) => [part.name, part])) as Parts
     resetPose()
     ANIMATIONS[currentAnimation]?.(timer?.getElapsed() ?? 0, parts, player)
     renderer.render(scene, camera)
 }
 
-const setAnimation = (name) => {
+const setAnimation = (name: string) => {
     currentAnimation = ANIMATIONS[name] ? name : 'none'
     const playing = currentAnimation !== 'none'
     animationToggle.setAttribute('aria-pressed', String(playing))
@@ -499,38 +674,28 @@ animationToggle.addEventListener('click', (event) => {
 animationItems.forEach((item) => {
     item.addEventListener('click', () => {
         closeMenu()
-        setAnimation(item.dataset.animation)
+        setAnimation(item.dataset.animation ?? 'none')
     })
 })
 
-document.querySelectorAll('.view-3d .body-part-toggle').forEach((button) => {
-    button.addEventListener('click', () => {
-        const name = button.dataset.part
-        partVisibility[name] = !partVisibility[name]
-        button.setAttribute('aria-pressed', String(partVisibility[name]))
-        const part = player?.getObjectByName(name)
-        if (part) part.visible = partVisibility[name]
-        requestRender()
-    })
-})
+/* =========================================================
+   Skin affiché
+   ========================================================= */
 
-spreadToggle.addEventListener('click', () => {
-    spreadTarget = spreadTarget ? 0 : 1
-    spreadToggle.setAttribute('aria-pressed', String(Boolean(spreadTarget)))
-    animateSpread()
-})
-
-const showSkin = (skin) => {
+function showSkin (skin: SkinDoc | null) {
+    if (skin !== currentSkin) selectionMask = null
     currentSkin = skin
     if (player) {
         scene.remove(player)
-        player.userData.dispose()
+        playerData(player).dispose()
         player = null
     }
     if (skin) {
         player = buildPlayer(skin)
         scene.add(player)
     }
+    renderModelToggle()
+    drawSelection3d() // même skin ré-affiché : la sélection en cours reste visible
     requestRender()
 }
 
@@ -560,4 +725,5 @@ new ResizeObserver(() => {
 document.addEventListener('skin:selected', (event) => showSkin(event.detail))
 
 updateCamera()
+renderModelToggle()
 setAnimation('none') // à la fin : tout le module (rendu compris) est initialisé

@@ -1,17 +1,19 @@
 // Pipette d'écran : affiche la capture de cet écran avec une loupe qui suit la souris.
 // Clic = choisir la couleur du pixel sous le curseur ; Échap ou clic droit = annuler.
+// (Page à part : src/eyedropper.html. N'utilise pas dom.ts, qui n'y est pas chargé.)
 ;(() => {
     const LOUPE_PIXELS = 15 // nombre de pixels d'écran visibles dans la loupe (impair : un pixel au centre)
     const LOUPE_ZOOM = 10   // taille d'un pixel d'écran dans la loupe
     const LOUPE_OFFSET = 24 // écart entre le curseur et la loupe
 
-    const screenCanvas = document.querySelector('.screen-capture')
-    const screenCtx = screenCanvas.getContext('2d', { willReadFrequently: true })
-    const loupe = document.querySelector('.loupe')
-    const loupeCanvas = document.querySelector('.loupe-canvas')
-    const loupeCtx = loupeCanvas.getContext('2d')
-    const swatch = document.querySelector('.loupe-swatch')
-    const hexLabel = document.querySelector('.loupe-hex')
+    const get = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
+    const screenCanvas = get<HTMLCanvasElement>('.screen-capture')
+    const screenCtx = screenCanvas.getContext('2d', { willReadFrequently: true })!
+    const loupe = get<HTMLElement>('.loupe')
+    const loupeCanvas = get<HTMLCanvasElement>('.loupe-canvas')
+    const loupeCtx = loupeCanvas.getContext('2d')!
+    const swatch = get<HTMLElement>('.loupe-swatch')
+    const hexLabel = get<HTMLElement>('.loupe-hex')
 
     const size = LOUPE_PIXELS * LOUPE_ZOOM
     loupeCanvas.width = size
@@ -21,22 +23,23 @@
 
     let scaleX = 1
     let scaleY = 1
-    let pixels = null // ImageData de toute la capture
-    let current = null // couleur sous le curseur (#RRGGBB)
+    let pixels: ImageData | null = null // toute la capture
+    let current: string | null = null   // couleur sous le curseur (#RRGGBB)
 
-    const toHex = (r, g, b) => '#' + [r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()
+    const toHex = (r: number, g: number, b: number) =>
+        '#' + [r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()
 
-    const colorAt = (x, y) => {
-        const i = (y * pixels.width + x) * 4
-        return toHex(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2])
+    const colorAt = (image: ImageData, x: number, y: number) => {
+        const i = (y * image.width + x) * 4
+        return toHex(image.data[i], image.data[i + 1], image.data[i + 2])
     }
 
-    const update = (clientX, clientY) => {
+    const update = (clientX: number, clientY: number) => {
         if (!pixels) return
         // Position du curseur → pixel physique de la capture
         const px = Math.min(pixels.width - 1, Math.max(0, Math.floor(clientX * scaleX)))
         const py = Math.min(pixels.height - 1, Math.max(0, Math.floor(clientY * scaleY)))
-        current = colorAt(px, py)
+        current = colorAt(pixels, px, py)
 
         // Zone agrandie autour du pixel visé
         const half = Math.floor(LOUPE_PIXELS / 2)
@@ -90,7 +93,7 @@
     window.eyedropperOverlay.onInit(async ({ png, scaleX: sx, scaleY: sy, cursor }) => {
         scaleX = sx
         scaleY = sy
-        const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }))
+        const bitmap = await createImageBitmap(new Blob([png as Uint8Array<ArrayBuffer>], { type: 'image/png' }))
         screenCanvas.width = bitmap.width
         screenCanvas.height = bitmap.height
         screenCtx.drawImage(bitmap, 0, 0)

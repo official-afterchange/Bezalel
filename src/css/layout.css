@@ -146,14 +146,18 @@ ul {
 /* Aligne le groupe d'outils sur le début de la vue 3D */
 .toolbar-spacer {
     flex-shrink: 0;
-    width: calc(var(--sidebar-width) + var(--space-between-element));
+    width: calc(var(--left-sidebar-width, var(--sidebar-width)) + var(--space-between-element));
 }
 
 /* ---------- Zone de travail : 3 colonnes ---------- */
 
 .layout-container {
     display: grid;
-    grid-template-columns: var(--sidebar-width) var(--space-between-element) 1fr var(--space-between-element) var(--sidebar-width);
+    /* Largeurs des panneaux modifiables avec les séparateurs (resizer.js) */
+    grid-template-columns:
+        var(--left-sidebar-width, var(--sidebar-width)) var(--space-between-element)
+        minmax(0, 1fr)
+        var(--space-between-element) var(--right-sidebar-width, var(--sidebar-width));
     flex: 1;
     min-height: 0;
     padding: 0 var(--padding-layout) var(--padding-layout);
@@ -162,6 +166,7 @@ ul {
 
 .left-sidebar,
 .right-sidebar {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-between-element);
@@ -200,13 +205,13 @@ ul {
     padding: var(--space-between-element);
 }
 
-.skin-list {
+.layer-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-between-element);
 }
 
-.skin-list-empty {
+.layer-list-empty {
     padding: var(--padding-md);
     text-align: center;
 }
@@ -367,6 +372,15 @@ ul {
 .tool-split {
     position: relative;
     display: flex;
+}
+
+/* Modes de sélection : seulement quand un sélecteur est actif */
+.selection-mode-group {
+    margin-left: var(--space-between-element);
+}
+
+body:not([data-tool^="select-"]) .selection-mode-group {
+    display: none;
 }
 
 .tool-split-arrow {
@@ -787,4 +801,85 @@ body.is-home .tool-group {
 
 .submenu-heading {
     display: block;
+}
+
+/* ---------- Vue 2D : zoom (view2d.ts) ---------- */
+
+.view-2d {
+    overflow: hidden;
+}
+
+/* Scène zoomée par une transformation CSS (texture, grille et sélection ensemble) */
+.view-2d-stage {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+}
+
+.view-2d-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-xs);
+}
+
+.view-2d.is-panning,
+.view-2d.is-panning .skin-canvas {
+    cursor: grabbing;
+}
+
+/* ---------- Panneau des calques ---------- */
+
+.layers-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-between-element);
+}
+
+.layers-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--padding-xs);
+    flex-shrink: 0;
+}
+
+.layers-actions {
+    display: flex;
+    gap: 2px;
+}
+
+.layer-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+}
+
+.layer-action svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Barre d'outils : options du pinceau ---------- */
+
+.brush-options-group {
+    align-items: center;
+    margin-left: var(--space-between-element);
+}
+
+body:not([data-tool="brush"]):not([data-tool="eraser"]) .brush-options-group {
+    display: none;
+}
+
+.brush-size-value {
+    min-width: 38px;
+    text-align: center;
+}
+
+/* Bouton Steve / Alex de la vue 3D : texte au lieu d'une icône */
+.view-3d-button.model-toggle {
+    width: auto;
+    min-width: var(--tool-size);
+    padding: 0 var(--padding-sm);
 }
